@@ -25,4 +25,5 @@ Demo memakai dua produk dengan jumlah berbeda, yaitu Grating Polos × 2 dan Grat
 - Gunakan basis data baru dengan `DEMO_MODE=0` dan akun MySQL aplikasi dengan hak yang sesuai. Jalankan `npm run db:setup` menggunakan kredensial instalasi yang dapat membuat skema.
 - Isi `SALES_WHATSAPP` dalam format internasional tanpa tanda plus. Isi kontak publik, katalog, dan portofolio resmi melalui panel admin.
 - Jalankan `npm run build` dan `npm start` di belakang reverse proxy HTTPS. Aktifkan `COOKIE_SECURE=1`. Simpan direktori unggahan `storage/uploads` atau `UPLOAD_DIR` pada volume persisten. Sertakan direktori dan MySQL dalam cadangan harian.
+- Untuk deploy di Vercel, hubungkan Blob store bertipe Public ke proyek agar unggahan foto produk dan portofolio tersimpan. SDK membaca `BLOB_READ_WRITE_TOKEN` atau konfigurasi OIDC dari environment server.
 - Jalankan skenario uji pada PRD dengan data staging. Tetapkan aturan tindak lanjut, batas laju trafik publik di reverse proxy, serta target performa dan ketersediaan bersama mitra.

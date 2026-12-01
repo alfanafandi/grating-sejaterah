@@ -82,7 +82,7 @@ export function AddToCart({ product }) {
       add(product.id, Number(quantity));
       setAdded(true);
     }}>
-      <label>Jumlah<input type="number" min="1" max="99999" required value={quantity} onChange={(event) => { setQuantity(event.target.value); setAdded(false); }} /></label>
+      <label>Jumlah<input type="number" min="1" max="99999" required disabled={!ready} value={quantity} onChange={(event) => { setQuantity(event.target.value); setAdded(false); }} /></label>
       <button className="button primary" disabled={!ready}><ShoppingBag size={18} /> Tambah ke keranjang</button>
     </form>
     {added && <p className="notice" role="status">Item ditambahkan. <Link className="text-link" href="/keranjang">Lihat keranjang</Link></p>}
