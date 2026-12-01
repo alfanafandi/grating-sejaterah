@@ -7,8 +7,27 @@ import { useState } from "react";
 import { isIllustratedProductPhoto, price, stockLabels, surfaceLabels } from "@/lib/format";
 import { useCart } from "./cart";
 
-export function Photo({ source, alt, className = "", priority = false }) {
-  return source ? <img className={className} src={source} alt={alt} loading={priority ? "eager" : "lazy"} decoding="async" /> :
+const photoWidths = {
+  "/images/catalog-grating.webp": 720,
+  "/images/drainage-installation.webp": 960,
+  "/images/grating-workshop.webp": 720,
+  "/images/hero.webp": 880,
+  "/images/plain.webp": 720,
+  "/images/platform-walkway.webp": 960,
+  "/images/serrated.webp": 720,
+  "/images/stair.webp": 720,
+};
+
+const catalogPhotoSizes = "(max-width: 500px) calc(100vw - 32px), (max-width: 780px) calc(50vw - 27px), (max-width: 1050px) calc((100vw - 104px) / 3), min(425px, calc((100vw - 156px) / 3))";
+
+export function Photo({ source, alt, className = "", priority = false, sizes = catalogPhotoSizes }) {
+  let srcSet;
+  if (Object.hasOwn(photoWidths, source)) {
+    const variant = source.replace("/images/", "/images/responsive/").replace(".webp", "");
+    srcSet = `${variant}-320.webp 320w, ${variant}-480.webp 480w, ${source} ${photoWidths[source]}w`;
+  }
+
+  return source ? <img className={className} src={source} srcSet={srcSet} sizes={srcSet ? sizes : undefined} alt={alt} loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : undefined} decoding="async" /> :
     <div className={"image-placeholder " + className}><ImageOff size={34} aria-label="Foto belum tersedia" /></div>;
 }
 

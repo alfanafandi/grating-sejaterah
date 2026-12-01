@@ -24,7 +24,7 @@ export default async function Home() {
           <Link href="/katalog" className="button primary">Lihat katalog</Link>
         </div>
         <figure className="home-hero-photo">
-          <Photo source="/images/grating-workshop.webp" alt="Tumpukan panel grating di bengkel" priority />
+          <Photo source="/images/grating-workshop.webp" alt="Tumpukan panel grating di bengkel" sizes="(max-width: 780px) calc(100vw - 32px), (max-width: 1050px) calc(57.5vw - 34.5px), min(759px, calc(57.5vw - 64.4px))" priority />
           <figcaption>Panel grating di bengkel</figcaption>
         </figure>
       </div>
@@ -39,7 +39,7 @@ export default async function Home() {
         <Link href="/katalog" className="text-link rule-link">Lihat semua produk</Link>
       </div>
       {applications.length ? <div className="application-grid">{applications.map((entry) => <article key={entry.category_id} className="application">
-        <div className="application-photo"><Photo source={entry.image_url} alt={entry.name} /></div>
+        <div className="application-photo"><Photo source={entry.image_url} alt={entry.name} sizes="(max-width: 500px) calc(100vw - 32px), (max-width: 780px) calc((100vw - 72px) / 3), (max-width: 1050px) calc((100vw - 100px) / 3), min(427px, calc((100vw - 152px) / 3))" /></div>
         <div className="application-copy">
           <h3><Link href={"/katalog?kategori=" + entry.category_id}>{entry.category}</Link></h3>
           <p>{entry.name}{entry.dimensions && " · " + entry.dimensions}</p>
@@ -57,7 +57,7 @@ export default async function Home() {
           <p>{featuredProject.description}</p>
           <Link href={"/portofolio/" + featuredProject.id} className="text-link rule-link">Lihat detail proyek</Link>
         </div>
-        <Photo source={featuredProject.image_url} alt={featuredProject.project_title} />
+        <Photo source={featuredProject.image_url} alt={featuredProject.project_title} sizes="(max-width: 500px) calc(100vw - 32px), (max-width: 780px) calc(55vw - 19px), min(722px, 55vw)" />
       </div>
     </section>}
 

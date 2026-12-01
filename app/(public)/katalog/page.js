@@ -9,7 +9,7 @@ export default async function CatalogPage() {
   return <>
     <div className="catalog-banner">
       <div className="frame catalog-banner-grid">
-        <Photo source="/images/catalog-grating.webp" alt="Detail permukaan panel grating" priority />
+        <Photo source="/images/catalog-grating.webp" alt="Detail permukaan panel grating" sizes="(max-width: 500px) calc(100vw - 32px), (max-width: 780px) calc(57vw - 18px), (max-width: 1050px) calc(57vw - 34px), min(755px, calc(57vw - 64px))" priority />
         <p>Pilih grating berdasarkan aplikasi, ukuran, dan finishing.</p>
       </div>
     </div>

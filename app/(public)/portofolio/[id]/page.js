@@ -17,7 +17,7 @@ export default async function PortfolioDetail({ params }) {
         {entry.client_name && <p>Klien · {entry.client_name}</p>}
         {entry.completion_date && <p>Selesai · {date(entry.completion_date)}</p>}
       </article>
-      <div className="detail-image"><Photo source={entry.image_url} alt={entry.project_title} priority /></div>
+      <div className="detail-image"><Photo source={entry.image_url} alt={entry.project_title} sizes="(max-width: 780px) calc(100vw - 32px), (max-width: 1050px) calc(47.5vw - 30px), min(625px, calc(47.5vw - 56px))" priority /></div>
     </div>
   </section>;
 }
