@@ -40,8 +40,7 @@ svg { flex: none; }
 .utility-row a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .header-row { min-height: 78px; display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: clamp(24px, 4vw, 65px); }
 .brand { display: inline-flex; justify-self: start; align-items: center; gap: 11px; color: var(--ink); font-weight: 760; letter-spacing: -.035em; line-height: 1.12; }
-.brand-icon { display: grid; flex: 0 0 33px; width: 33px; height: 33px; place-items: center; background: var(--ink); }
-.brand-icon span { width: 20px; height: 20px; border: 1px solid var(--paper); background: repeating-linear-gradient(90deg, transparent 0 4.5px, var(--paper) 4.5px 5.5px); transform: skewY(-11deg); }
+.brand-logo { display: block; flex: 0 0 48px; width: 48px; height: 48px; object-fit: contain; }
 .site-nav, .header-actions { display: flex; align-items: center; }
 .site-nav { gap: clamp(12px, 2.15vw, 31px); }
 .header-actions { gap: 8px; justify-self: end; }
@@ -339,6 +338,7 @@ textarea { resize: vertical; }
 @media (max-width: 500px) {
   .cart-label { display: none; }
   .header-row .brand { gap: 8px; font-size: .9375rem; }
+  .brand-logo { flex-basis: 42px; width: 42px; height: 42px; }
   .header-actions { gap: 3px; }
   .cart-link { gap: 5px; }
   .home-section-title .rule-link { font-size: .9375rem; }

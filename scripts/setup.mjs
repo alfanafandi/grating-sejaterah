@@ -50,6 +50,15 @@ try {
     ["UD Grating Sejahterah", "Bengkel steel grating dan fabrikasi besi untuk kebutuhan proyek.", "Sidoarjo, Jawa Timur"],
   );
   if (demo) {
+    const drainageProject = [
+      "Pemasangan grating pada saluran drainase",
+      "Dokumentasi panel grating yang dipasang sebagai penutup saluran drainase.",
+      "/images/drainage-installation.webp",
+    ];
+    await connection.execute(
+      "UPDATE portfolios SET project_title = ?, description = ?, image_url = ? WHERE project_title = ? AND description = ? AND image_url = ? AND client_name = '' AND location = '' AND completion_date IS NULL AND is_published = TRUE",
+      [...drainageProject, "Penerapan grating untuk platform", "Ilustrasi penggunaan kisi baja sebagai lantai platform dan akses pemeliharaan.", "/images/platform-walkway.webp"],
+    );
     const [[existingCategory]] = await connection.query("SELECT COUNT(*) AS total FROM categories");
     if (!existingCategory.total) {
       await connection.beginTransaction();
@@ -68,7 +77,7 @@ try {
         }
         await connection.execute(
           "INSERT INTO portfolios (project_title, description, image_url, is_published) VALUES (?, ?, ?, TRUE)",
-          ["Penerapan grating untuk platform", "Ilustrasi penggunaan kisi baja sebagai lantai platform dan akses pemeliharaan.", "/images/platform-walkway.webp"],
+          drainageProject,
         );
         await connection.commit();
       } catch (error) {

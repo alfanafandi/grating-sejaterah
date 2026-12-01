@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Photo } from "@/components/catalog";
 import { consultation, products, profile, projects } from "@/lib/catalog";
+import { isIllustratedProductPhoto } from "@/lib/format";
 
 export default async function Home() {
   const [entries, company, gallery] = await Promise.all([products(), profile(), projects()]);
@@ -23,8 +24,8 @@ export default async function Home() {
           <Link href="/katalog" className="button primary">Lihat katalog</Link>
         </div>
         <figure className="home-hero-photo">
-          <Photo source="/images/grating-workshop.webp" alt="Panel kisi baja galvanis di bengkel" priority />
-          <figcaption>Ilustrasi panel galvanis</figcaption>
+          <Photo source="/images/grating-workshop.webp" alt="Tumpukan panel grating di bengkel" priority />
+          <figcaption>Panel grating di bengkel</figcaption>
         </figure>
       </div>
     </section>
@@ -42,6 +43,7 @@ export default async function Home() {
         <div className="application-copy">
           <h3><Link href={"/katalog?kategori=" + entry.category_id}>{entry.category}</Link></h3>
           <p>{entry.name}{entry.dimensions && " · " + entry.dimensions}</p>
+            {isIllustratedProductPhoto(entry.image_url) && <p className="demo-note">Ilustrasi produk.</p>}
         </div>
       </article>)}</div> :
         <p className="empty">Belum ada produk yang ditampilkan.</p>}

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ImageOff, Search, ShoppingBag } from "lucide-react";
 import { useState } from "react";
-import { price, stockLabels, surfaceLabels } from "@/lib/format";
+import { isIllustratedProductPhoto, price, stockLabels, surfaceLabels } from "@/lib/format";
 import { useCart } from "./cart";
 
 export function Photo({ source, alt, className = "", priority = false }) {
@@ -18,6 +18,7 @@ export function ProductCard({ product }) {
     <div className="product-image"><Photo source={product.image_url} alt={product.name} /></div>
     <div className="product-info">
       <h3><Link className="product-link" href={href}>{product.name}</Link></h3>
+      {isIllustratedProductPhoto(product.image_url) && <p className="demo-note">Ilustrasi produk.</p>}
       <dl className="catalog-facts">
         <div><dt>Kategori</dt><dd>{product.category}</dd></div>
         {product.surface && <div><dt>Permukaan</dt><dd>{surfaceLabels[product.surface]}</dd></div>}

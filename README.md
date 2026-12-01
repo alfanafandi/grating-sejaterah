@@ -8,7 +8,7 @@ Aplikasi Next.js dan MySQL untuk katalog produk dan jasa, pengajuan penawaran mu
 2. Jalankan `npm install` dan `npm run db:setup`. Skrip membuat skema dan akun admin awal. Untuk mode demo, kata sandi acak disimpan di `.env.local` apabila belum diisi.
 3. Jalankan `npm run dev` dan buka [website lokal](http://localhost:3000). Masuk melalui [dashboard admin](http://localhost:3000/admin) dengan `ADMIN_USERNAME` dan `ADMIN_PASSWORD` dari `.env.local`.
 
-`DEMO_MODE=1` mengisi contoh katalog pada basis data kosong. Gambar contoh di `public/images` merupakan ilustrasi yang dibuat dengan ImageGen. Jika `SALES_WHATSAPP` kosong, WhatsApp menerima draf contoh tanpa tujuan tetap.
+`DEMO_MODE=1` mengisi contoh katalog pada basis data kosong. Logo dan foto dokumentasi berasal dari aset bengkel. Gambar grating polos dan anak tangga pada katalog demo diberi label ilustrasi. Jika `SALES_WHATSAPP` kosong, WhatsApp menerima draf contoh tanpa tujuan tetap.
 
 ## Bukti implementasi awal
 

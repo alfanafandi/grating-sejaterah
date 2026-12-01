@@ -10,7 +10,7 @@ const links = [["Beranda", "/"], ["Katalog", "/katalog"], ["Portofolio", "/porto
 
 export function Brand({ name = "UD Grating Sejahterah" }) {
   return <Link className="brand" href="/">
-    <span className="brand-icon" aria-hidden="true"><span /></span>
+    <img className="brand-logo" src="/images/grating-sejahterah-logo.webp" width={48} height={48} alt="" />
     <span>{name}</span>
   </Link>;
 }
