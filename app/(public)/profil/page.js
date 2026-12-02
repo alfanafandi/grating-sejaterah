@@ -3,7 +3,10 @@ import { Photo } from "@/components/catalog";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { profile } from "@/lib/catalog";
 
-export const metadata = { title: "Profil usaha" };
+export const metadata = {
+  title: "Profil Bengkel Steel Grating Galvanis",
+  description: "Profil usaha UD Grating Sejahterah di Sidoarjo, kapasitas bengkel fabrikasi steel grating galvanis, dan keterangan mutu pekerjaan.",
+};
 
 export default async function Profile() {
   const company = await profile();
@@ -15,7 +18,7 @@ export default async function Profile() {
         {company?.quality && <><h3>Mutu dan legalitas</h3><p className="preserve">{company.quality}</p></>}
         <Link className="button secondary" href="/kontak">Kontak dan lokasi</Link>
       </article>
-      <figure className="detail-image"><Photo source="/images/hero.webp" alt="Mesin fabrikasi dan lembaran baja di bengkel" sizes="(max-width: 780px) calc(100vw - 32px), (max-width: 1050px) calc(47.5vw - 30px), min(625px, calc(47.5vw - 56px))" priority /><figcaption className="demo-note">Proses fabrikasi di bengkel</figcaption></figure>
+      <figure className="detail-image"><Photo source="/images/hero.webp" alt="Mesin potong plat dan fabrikasi baja untuk komponen steel grating galvanis di bengkel" sizes="(max-width: 780px) calc(100vw - 32px), (max-width: 1050px) calc(47.5vw - 30px), min(625px, calc(47.5vw - 56px))" priority /><figcaption className="demo-note">Proses fabrikasi di bengkel</figcaption></figure>
     </div>
   </section>;
 }

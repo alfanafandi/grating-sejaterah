@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ImageOff, Search, ShoppingBag } from "lucide-react";
 import { useState } from "react";
-import { isIllustratedProductPhoto, price, stockLabels, surfaceLabels } from "@/lib/format";
+import { isIllustratedProductPhoto, price, productPhotoAlt, stockLabels, surfaceLabels } from "@/lib/format";
 import { useCart } from "./cart";
 
 const photoWidths = {
@@ -21,20 +21,24 @@ const photoWidths = {
 const catalogPhotoSizes = "(max-width: 500px) calc(100vw - 32px), (max-width: 780px) calc(50vw - 27px), (max-width: 1050px) calc((100vw - 104px) / 3), min(425px, calc((100vw - 156px) / 3))";
 
 export function Photo({ source, alt, className = "", priority = false, sizes = catalogPhotoSizes }) {
+  const [failedSource, setFailedSource] = useState(null);
   let srcSet;
   if (Object.hasOwn(photoWidths, source)) {
     const variant = source.replace("/images/", "/images/responsive/").replace(".webp", "");
     srcSet = `${variant}-320.webp 320w, ${variant}-480.webp 480w, ${source} ${photoWidths[source]}w`;
   }
 
-  return source ? <img className={className} src={source} srcSet={srcSet} sizes={srcSet ? sizes : undefined} alt={alt} loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : undefined} decoding="async" /> :
+  return source && failedSource !== source ?
+    <img className={className} src={source} srcSet={srcSet} sizes={srcSet ? sizes : undefined} alt={alt}
+      loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : undefined} decoding="async"
+      onError={() => setFailedSource(source)} /> :
     <div className={"image-placeholder " + className}><ImageOff size={34} aria-label="Foto belum tersedia" /></div>;
 }
 
 export function ProductCard({ product }) {
   const href = "/katalog/" + product.id;
   return <article className="product-card catalog-card">
-    <div className="product-image"><Photo source={product.image_url} alt={product.name} /></div>
+    <div className="product-image"><Photo source={product.image_url} alt={productPhotoAlt(product)} /></div>
     <div className="product-info">
       <h3><Link className="product-link" href={href}>{product.name}</Link></h3>
       {isIllustratedProductPhoto(product.image_url) && <p className="demo-note">Ilustrasi produk.</p>}
