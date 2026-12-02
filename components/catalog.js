@@ -60,6 +60,8 @@ export function Catalog({ entries, categories }) {
     (!category || String(item.category_id) === category) && (!surface || item.surface === surface) &&
     [item.name, item.category, item.description, item.dimensions, item.finishing, surfaceLabels[item.surface]].join(" ").toLocaleLowerCase("id").includes(term)
   );
+  const featured = results.filter(isGalvanizedGrating);
+  const other = results.filter((item) => !isGalvanizedGrating(item));
   function setCategory(value) {
     const next = new URL(window.location.href);
     if (value) next.searchParams.set("kategori", value);
@@ -82,13 +84,26 @@ export function Catalog({ entries, categories }) {
         </select></label>
       </div>
       <div className="catalog-results">
-        <p className="result-count" aria-live="polite">{results.length} produk dan jasa</p>
+        <p className="result-count" aria-live="polite">{results.length} hasil katalog</p>
         {(query || category || surface) && <button className="text-link" type="button" onClick={reset}>Hapus filter</button>}
       </div>
     </div>
-    {results.length ? <div className="product-grid">{results.map((entry) => <ProductCard key={entry.id} product={entry} />)}</div> :
+    {featured.length > 0 && <section className="catalog-section" aria-labelledby="featured-grating">
+      <h2 id="featured-grating">Steel Grating Galvanis</h2>
+      <div className="product-grid">{featured.map((entry) => <ProductCard key={entry.id} product={entry} />)}</div>
+    </section>}
+    {other.length > 0 && <section className="catalog-section" aria-labelledby="other-catalog-items">
+      <h2 id="other-catalog-items">Produk dan jasa lainnya</h2>
+      <div className="product-grid">{other.map((entry) => <ProductCard key={entry.id} product={entry} />)}</div>
+    </section>}
+    {!results.length &&
       <div className="panel empty"><h2>Produk belum ditemukan</h2><p>Coba kata kunci lain atau hapus pilihan filter.</p><button className="button secondary" onClick={reset}>Atur ulang filter</button></div>}
   </>;
+}
+
+function isGalvanizedGrating({ name, category, finishing, surface }) {
+  const label = `${name} ${category}`;
+  return (surface || /\bgrating\b/i.test(label)) && /galvani[sz]/i.test(`${label} ${finishing ?? ""}`);
 }
 
 export function AddToCart({ product }) {
