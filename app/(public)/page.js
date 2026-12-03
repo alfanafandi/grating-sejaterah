@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Factory, Layers, Scissors, ShieldCheck, Wrench } from "lucide-react";
 import { Photo } from "@/components/catalog";
 import { consultation, products, profile, projects } from "@/lib/catalog";
+import { isIllustratedProductPhoto } from "@/lib/format";
 
 const services = [
   { icon: Wrench, title: "Jasa las", desc: "Pengelasan konstruksi baja dan panel grating dengan hasil presisi dan kuat." },
@@ -37,7 +38,7 @@ export default async function Home() {
           <Link href="/katalog" className="button primary">Lihat katalog</Link>
         </div>
         <figure className="home-hero-photo">
-          <Photo source="/images/hero.webp" alt="Panel steel grating galvanis di bengkel GRATING SEJAHTERA" priority />
+          <Photo source="/images/hero.webp" alt="Panel steel grating galvanis di bengkel GRATING SEJAHTERA" sizes="(max-width: 780px) calc(100vw - 32px), (max-width: 1050px) calc(57.5vw - 34.5px), min(759px, calc(57.5vw - 64.4px))" priority />
           <figcaption>Panel steel grating galvanis</figcaption>
         </figure>
       </div>
@@ -93,10 +94,11 @@ export default async function Home() {
         <Link href="/katalog" className="text-link rule-link">Lihat semua produk</Link>
       </div>
       {applications.length ? <div className="application-grid">{applications.map((entry) => <article key={entry.category_id} className="application">
-        <div className="application-photo"><Photo source={entry.image_url} alt={entry.name} /></div>
+        <div className="application-photo"><Photo source={entry.image_url} alt={entry.name} sizes="(max-width: 500px) calc(100vw - 32px), (max-width: 780px) calc((100vw - 72px) / 3), (max-width: 1050px) calc((100vw - 100px) / 3), min(427px, calc((100vw - 152px) / 3))" /></div>
         <div className="application-copy">
           <h3><Link href={"/katalog?kategori=" + entry.category_id}>{entry.category}</Link></h3>
           <p>{entry.name}{entry.dimensions && " · " + entry.dimensions}</p>
+            {isIllustratedProductPhoto(entry.image_url) && <p className="demo-note">Ilustrasi produk.</p>}
         </div>
       </article>)}</div> :
         <p className="empty">Belum ada produk yang ditampilkan.</p>}
@@ -110,7 +112,7 @@ export default async function Home() {
           <p>{featuredProject.description}</p>
           <Link href={"/portofolio/" + featuredProject.id} className="text-link rule-link">Lihat detail proyek</Link>
         </div>
-        <Photo source={featuredProject.image_url} alt={featuredProject.project_title} />
+        <Photo source={featuredProject.image_url} alt={featuredProject.project_title} sizes="(max-width: 500px) calc(100vw - 32px), (max-width: 780px) calc(55vw - 19px), min(722px, 55vw)" />
       </div>
     </section>}
 

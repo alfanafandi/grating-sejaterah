@@ -15,7 +15,7 @@ export default async function Profile() {
         {company?.quality && <><h3>Mutu dan legalitas</h3><p className="preserve">{company.quality}</p></>}
         <Link className="button secondary" href="/kontak">Kontak dan lokasi</Link>
       </article>
-      <figure className="detail-image"><Photo source="/images/hero.webp" alt="Ilustrasi panel grating dalam bengkel" priority /><figcaption className="demo-note">Ilustrasi bengkel fabrikasi</figcaption></figure>
+      <figure className="detail-image"><Photo source="/images/hero.webp" alt="Mesin fabrikasi dan lembaran baja di bengkel" sizes="(max-width: 780px) calc(100vw - 32px), (max-width: 1050px) calc(47.5vw - 30px), min(625px, calc(47.5vw - 56px))" priority /><figcaption className="demo-note">Proses fabrikasi di bengkel</figcaption></figure>
     </div>
   </section>;
 }

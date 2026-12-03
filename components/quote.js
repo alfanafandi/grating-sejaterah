@@ -59,7 +59,7 @@ export function CartPage({ products }) {
   return <div className="quote-grid">
     <section className="panel cart-items" aria-label="Isi keranjang">
       {entries.map(({ productId, product, quantity, notes }) => <article className="cart-item" key={productId}>
-        <Photo className="cart-photo" source={product?.image_url} alt={product?.name || ""} />
+        <Photo className="cart-photo" source={product?.image_url} alt={product?.name || ""} sizes="100px" />
         <div className="cart-item-main">
           <h2>{product ? <Link href={"/katalog/" + product.id}>{product.name}</Link> : "Produk tidak tersedia"}</h2>
           <p>{product ? price(product) : "Keluarkan item untuk melanjutkan."}</p>

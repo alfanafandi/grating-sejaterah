@@ -195,7 +195,7 @@ export async function ContentEdit({ section, entry }) {
         {section === "kategori" && <Input field="name" label="Nama kategori" entry={entry} required />}
         {section === "portofolio" && <ProjectFields entry={entry} />}
         {section !== "kategori" && <>
-          {entry?.image_url && <Photo source={entry.image_url} alt="Foto saat ini" className="edit-preview" />}
+          {entry?.image_url && <Photo source={entry.image_url} alt="Foto saat ini" className="edit-preview" sizes="190px" />}
           <label>{entry?.image_url ? "Ganti foto" : "Unggah foto"}<input name="image" type="file" accept="image/png,image/jpeg" /><span>JPEG atau PNG, maksimum 2 MB.</span></label>
         </>}
       </AdminForm>
