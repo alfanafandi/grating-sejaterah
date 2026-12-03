@@ -46,8 +46,8 @@ try {
     ]);
   }
   await connection.execute(
-    "INSERT IGNORE INTO company_profiles VALUES (1, ?, ?, ?, '', '', '', '', '')",
-    ["UD Grating Sejahterah", "Bengkel steel grating dan fabrikasi besi untuk kebutuhan proyek.", "Sidoarjo, Jawa Timur"],
+    "INSERT IGNORE INTO company_profiles VALUES (1, ?, ?, ?, '', '', ?, '', '')",
+    ["GRATING SEJAHTERA", "Bengkel steel grating galvanis dan fabrikasi besi untuk kebutuhan proyek.", "Jalan Ir Juanda, No. 22, utara Balai Desa Damarsi, Buduran, Sidoarjo.", "6289687214715"],
   );
   if (demo) {
     const [[existingCategory]] = await connection.query("SELECT COUNT(*) AS total FROM categories");

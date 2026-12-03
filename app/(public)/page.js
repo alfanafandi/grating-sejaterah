@@ -1,11 +1,23 @@
 import Link from "next/link";
+import { Factory, Layers, Scissors, ShieldCheck, Wrench } from "lucide-react";
 import { Photo } from "@/components/catalog";
 import { consultation, products, profile, projects } from "@/lib/catalog";
+
+const services = [
+  { icon: Wrench, title: "Jasa las", desc: "Pengelasan konstruksi baja dan panel grating dengan hasil presisi dan kuat." },
+  { icon: Scissors, title: "Potong plat", desc: "Pemotongan plat besi sesuai ukuran gambar kerja dan kebutuhan proyek." },
+  { icon: Layers, title: "Bending dan tekuk plat", desc: "Pembentukan dan penekukan plat besi untuk struktur maupun rangka." },
+  { icon: ShieldCheck, title: "Jasa galvanis", desc: "Pelapisan galvanis untuk perlindungan maksimal terhadap karat dan korosi." },
+  { icon: Factory, title: "Manufaktur", desc: "Produksi steel grating dan komponen fabrikasi besi skala proyek." },
+];
 
 export default async function Home() {
   const [entries, company, gallery] = await Promise.all([products(), profile(), projects()]);
   const demo = process.env.DEMO_MODE === "1";
-  const wa = consultation("", company?.whatsapp_number);
+  const waNumber = company?.whatsapp_number || "6289687214715";
+  const wa = consultation("", waNumber);
+  const waProduct = consultation("Steel Grating Galvanis", waNumber);
+  const address = company?.address && company.address !== "Sidoarjo, Jawa Timur" ? company.address : "Jalan Ir Juanda, No. 22, utara Balai Desa Damarsi, Buduran, Sidoarjo.";
   const featuredProject = gallery[0];
   const applications = [];
   for (const entry of entries) {
@@ -18,14 +30,57 @@ export default async function Home() {
     <section className="home-hero">
       <div className="frame home-hero-grid">
         <div className="home-hero-copy">
-          <h1>Steel grating<br />&amp; fabrikasi besi</h1>
-          <p>Panel baja untuk drainase, platform, dan tangga. Pilih ukuran standar atau diskusikan kebutuhan dari gambar kerja Anda.</p>
+          <p className="home-hero-brand">GRATING SEJAHTERA</p>
+          <h1>Steel Grating Galvanis</h1>
+          <p className="home-hero-tagline">&ldquo;Precision in Every Grid, Strength in Every Structure.&rdquo;</p>
+          <p>Panel steel grating galvanis untuk drainase, platform, dan tangga. Tersedia ukuran standar maupun ukuran custom sesuai kebutuhan proyek Anda.</p>
           <Link href="/katalog" className="button primary">Lihat katalog</Link>
         </div>
         <figure className="home-hero-photo">
-          <Photo source="/images/grating-workshop.webp" alt="Panel kisi baja galvanis di bengkel" priority />
-          <figcaption>Ilustrasi panel galvanis</figcaption>
+          <Photo source="/images/hero.webp" alt="Panel steel grating galvanis di bengkel GRATING SEJAHTERA" priority />
+          <figcaption>Panel steel grating galvanis</figcaption>
         </figure>
+      </div>
+    </section>
+
+    <section className="frame home-featured" id="produk-unggulan">
+      <div className="home-featured-grid">
+        <div className="home-featured-media">
+          <Photo source="/images/grating-workshop.webp" alt="Steel Grating Galvanis ukuran standar 90 cm x 6 meter" />
+        </div>
+        <div className="home-featured-copy">
+          <p className="eyebrow">Produk unggulan</p>
+          <h2>Steel Grating Galvanis</h2>
+          <p>Grating galvanis ukuran 90 cm x 6 meter, tersedia dengan ketebalan 3 mm dan 5 mm. Produk tersedia dalam stok dan dapat dibuat dengan ukuran khusus sesuai kebutuhan pelanggan.</p>
+          <dl className="featured-specs">
+            <div><dt>Ukuran standar</dt><dd>90 cm x 6 meter</dd></div>
+            <div><dt>Ketebalan</dt><dd>3 mm dan 5 mm</dd></div>
+            <div><dt>Status</dt><dd><span className="stock tersedia">Tersedia stok</span></dd></div>
+            <div><dt>Ukuran</dt><dd>Dapat custom sesuai kebutuhan</dd></div>
+            <div><dt>Harga</dt><dd>By WhatsApp</dd></div>
+          </dl>
+          <div className="home-featured-actions">
+            {waProduct ? <a href={waProduct} target="_blank" rel="noreferrer" className="button primary">Tanya Harga via WhatsApp</a> :
+              <Link href="/kontak" className="button primary">Hubungi kami</Link>}
+            <Link href="/katalog" className="button secondary">Lihat katalog</Link>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section className="frame home-services" id="layanan">
+      <div className="section-title home-section-title">
+        <div>
+          <p className="eyebrow">Layanan bengkel</p>
+          <h2>Layanan fabrikasi &amp; manufaktur</h2>
+        </div>
+      </div>
+      <div className="service-grid">
+        {services.map(({ icon: Icon, title, desc }) => <article key={title} className="panel service-card">
+          <span className="service-icon" aria-hidden="true"><Icon size={22} /></span>
+          <h3>{title}</h3>
+          <p>{desc}</p>
+        </article>)}
       </div>
     </section>
 
@@ -61,13 +116,14 @@ export default async function Home() {
 
     <section className="frame home-contact">
       <div>
-        <h2>Profil bengkel</h2>
+        <h2>GRATING SEJAHTERA</h2>
         {company?.description && <p>{company.description}</p>}
+        <p className="home-contact-meta"><strong>Alamat:</strong> {address}<br /><strong>Jam operasional:</strong> 08.00 sampai 16.00<br /><strong>WhatsApp:</strong> 089687214715</p>
         <Link href="/profil" className="text-link rule-link">Tentang bengkel</Link>
       </div>
       <div>
-        <h3>Butuh ukuran khusus?</h3>
-        <p>Diskusikan dimensi, finishing, dan pengiriman dengan tim bengkel.</p>
+        <h3>Butuh ukuran khusus atau penawaran harga?</h3>
+        <p>Diskusikan dimensi, ketebalan, finishing galvanis, dan pengiriman langsung dengan tim kami melalui WhatsApp.</p>
         {wa ? <a href={wa} target="_blank" rel="noreferrer" className="button primary">Konsultasi via WhatsApp</a> :
           <Link href="/kontak" className="button primary">Lihat kontak bengkel</Link>}
       </div>

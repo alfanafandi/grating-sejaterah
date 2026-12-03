@@ -8,9 +8,9 @@ import { useCart } from "./cart";
 
 const links = [["Beranda", "/"], ["Katalog", "/katalog"], ["Portofolio", "/portofolio"], ["Profil bengkel", "/profil"]];
 
-export function Brand({ name = "UD Grating Sejahterah" }) {
+export function Brand({ name = "GRATING SEJAHTERA" }) {
   return <Link className="brand" href="/">
-    <span className="brand-icon" aria-hidden="true"><span /></span>
+    <img className="brand-logo" src="/images/grating-sejahterah-logo.webp" width={48} height={48} alt="" />
     <span>{name}</span>
   </Link>;
 }
@@ -35,7 +35,7 @@ export function SiteNav({ name, categories }) {
   }}>
     <div className="site-utility">
       <div className="frame utility-row">
-        <span><MapPin size={15} aria-hidden="true" /> Sidoarjo, Jawa Timur</span>
+        <span><MapPin size={15} aria-hidden="true" /> Buduran, Sidoarjo · Buka 08.00–16.00</span>
         <Link href="/kontak" onClick={close}>Kontak bengkel</Link>
       </div>
     </div>
