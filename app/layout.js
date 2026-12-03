@@ -2,8 +2,8 @@ import "@fontsource-variable/dm-sans";
 import "./globals.css";
 
 export const metadata = {
-  title: { default: "UD Grating Sejahterah — Steel Grating & Fabrikasi Besi", template: "%s | UD Grating Sejahterah" },
-  description: "Katalog steel grating dan jasa fabrikasi besi di Sidoarjo. Lihat spesifikasi produk dan ajukan penawaran melalui WhatsApp.",
+  title: { default: "GRATING SEJAHTERA — Steel Grating Galvanis & Fabrikasi Besi", template: "%s | GRATING SEJAHTERA" },
+  description: "Katalog steel grating galvanis dan jasa fabrikasi besi di Buduran, Sidoarjo. Lihat spesifikasi produk dan ajukan penawaran melalui WhatsApp.",
 };
 
 export default function RootLayout({ children }) {
