@@ -66,8 +66,10 @@ export function PortfolioCarousel({
 export function PortfolioGrid({ entries }) {
   return <div className="product-grid portfolio-grid">
     {entries.map((entry) => {
-      const subtitle = [entry.location, entry.completion_date ? date(entry.completion_date) : ""].filter(Boolean).join(" · ");
-      return <article className="product-card" key={entry.id}>
+      const summary = entry.description
+        ? truncateText(entry.description, 130)
+        : [entry.location, entry.completion_date ? date(entry.completion_date) : ""].filter(Boolean).join(" · ");
+      return <article className="product-card catalog-card" key={entry.id}>
         <div className="product-image">
           <Photo
             source={entry.image_url}
@@ -77,7 +79,7 @@ export function PortfolioGrid({ entries }) {
         </div>
         <div className="product-info">
           <h3><Link className="product-link" href={"/portofolio/" + entry.id}>{entry.project_title}</Link></h3>
-          {subtitle && <p>{subtitle}</p>}
+          {summary && <p>{summary}</p>}
         </div>
       </article>;
     })}

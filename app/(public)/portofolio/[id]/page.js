@@ -38,12 +38,9 @@ export default async function PortfolioDetail({ params }) {
         <p className="preserve">{entry.description}</p>
         <div className="portfolio-detail-facts">
           <h2>Informasi proyek</h2>
-          <table className="spec-table">
-            <caption className="sr-only">Informasi proyek dari database</caption>
-            <tbody>
-              {facts.map(([label, value]) => <tr key={label}><th scope="row">{label}</th><td>{value}</td></tr>)}
-            </tbody>
-          </table>
+          <dl className="portfolio-meta-list">
+            {facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+          </dl>
         </div>
         {wa ? <a className="button primary" href={wa} target="_blank" rel="noreferrer"><MessageCircle size={18} /> Konsultasi via WhatsApp</a> :
           <Link className="button secondary" href="/kontak">Lihat kontak bengkel</Link>}
