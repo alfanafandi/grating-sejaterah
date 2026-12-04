@@ -2,7 +2,10 @@ import { Clock, Mail, MapPin, MessageCircle } from "lucide-react";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { consultation, profile } from "@/lib/catalog";
 
-export const metadata = { title: "Kontak" };
+export const metadata = {
+  title: "Kontak & Konsultasi Steel Grating Galvanis",
+  description: "Hubungi bengkel GRATING SEJAHTERA di Buduran, Sidoarjo lewat WhatsApp, email, atau Google Maps untuk konsultasi ukuran dan penawaran steel grating galvanis.",
+};
 
 export default async function Contact() {
   const company = await profile();
