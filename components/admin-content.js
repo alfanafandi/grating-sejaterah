@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Box, ClipboardList, Images } from "lucide-react";
 import { AdminForm } from "./admin-form";
 import { Photo } from "./catalog";
+import { defaultAboutParagraphs, parseAdvantages } from "@/lib/about-defaults";
 import { categories, products, projects } from "@/lib/catalog";
 import { one } from "@/lib/db.mjs";
 import { date, money, price, statuses, stockLabels } from "@/lib/format";
@@ -138,8 +139,8 @@ function Input({ field, label, entry, max = 100, required = false, type = "text"
   return <label>{label}<input name={field} type={type} defaultValue={entry?.[field] ?? ""} maxLength={max} required={required} {...rest} /></label>;
 }
 
-function TextArea({ field, label, entry, max = 3000, required = false }) {
-  return <label>{label}<textarea name={field} rows={3} defaultValue={entry?.[field] || ""} maxLength={max} required={required} /></label>;
+function TextArea({ field, label, entry, max = 3000, required = false, rows = 3, hint = "" }) {
+  return <label>{label}<textarea name={field} rows={rows} defaultValue={entry?.[field] || ""} maxLength={max} required={required} />{hint && <span>{hint}</span>}</label>;
 }
 
 function Select({ field, label, entry, options, initial = "" }) {
@@ -206,12 +207,47 @@ export async function ContentEdit({ section, entry }) {
 }
 
 export function ProfileEdit({ entry }) {
+  const savedParagraphs = entry?.about_content?.trim()
+    ? entry.about_content.trim().split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean)
+    : defaultAboutParagraphs;
+  const paragraphs = Array.from({ length: 5 }, (_, index) => savedParagraphs[index] || "");
+  const advantages = parseAdvantages(entry?.why_choose || "");
+  const points = Array.from({ length: 5 }, (_, index) => advantages[index] || { title: "", description: "" });
+
   return <>
     <div className="admin-heading"><h1>Profil usaha</h1></div>
     <section className="panel edit-panel">
       <AdminForm className="form-panel" action={saveContent.bind(null, "profil", 1)} submit="Simpan profil">
         <Input field="company_name" label="Nama usaha" entry={entry} max={150} required />
-        <TextArea field="description" label="Profil, sejarah, visi dan misi" entry={entry} max={5000} required />
+        <TextArea field="description" label="Profil, sejarah, visi dan misi (ringkasan beranda)" entry={entry} max={5000} required />
+
+        <fieldset className="admin-group">
+          <legend className="admin-group-title">Tentang Kami (halaman profil)</legend>
+          {paragraphs.map((text, index) => (
+            <label key={index}>
+              Paragraf {index + 1}
+              <textarea name={`about_paragraph_${index}`} rows={3} defaultValue={text} maxLength={1500} />
+            </label>
+          ))}
+        </fieldset>
+
+        <fieldset className="admin-group">
+          <legend className="admin-group-title">Mengapa Memilih Steel Grating Kami?</legend>
+          {points.map((point, index) => (
+            <div key={index} className="admin-subcard">
+              <strong className="admin-subcard-title">Poin {index + 1}</strong>
+              <label>
+                Judul poin
+                <input name={`why_title_${index}`} type="text" defaultValue={point.title} maxLength={120} />
+              </label>
+              <label>
+                Deskripsi
+                <textarea name={`why_desc_${index}`} rows={2} defaultValue={point.description} maxLength={600} />
+              </label>
+            </div>
+          ))}
+        </fieldset>
+
         <Input field="address" label="Alamat workshop" entry={entry} max={255} required />
         <div className="field-grid">
           <Input field="whatsapp_number" label="WhatsApp publik (format internasional)" entry={entry} max={20} type="tel" />

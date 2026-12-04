@@ -21,7 +21,9 @@ CREATE TABLE IF NOT EXISTS company_profiles (
   email VARCHAR(100) NOT NULL,
   whatsapp_number VARCHAR(20) NOT NULL,
   capacity TEXT NOT NULL,
-  quality TEXT NOT NULL
+  quality TEXT NOT NULL,
+  about_content TEXT NULL,
+  why_choose TEXT NULL
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS categories (

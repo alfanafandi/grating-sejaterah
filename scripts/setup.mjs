@@ -46,9 +46,16 @@ try {
     ]);
   }
   await connection.execute(
-    "INSERT IGNORE INTO company_profiles VALUES (1, ?, ?, ?, '', '', ?, '', '')",
+    "INSERT IGNORE INTO company_profiles (id, company_name, description, address, maps_url, email, whatsapp_number, capacity, quality) VALUES (1, ?, ?, ?, '', '', ?, '', '')",
     ["GRATING SEJAHTERA", "Bengkel steel grating galvanis dan fabrikasi besi untuk kebutuhan proyek.", "Jalan Ir Juanda, No. 22, utara Balai Desa Damarsi, Buduran, Sidoarjo.", "6289687214715"],
   );
+  for (const column of ["about_content", "why_choose"]) {
+    try {
+      await connection.query(`ALTER TABLE company_profiles ADD COLUMN ${column} TEXT NULL`);
+    } catch (error) {
+      if (error.code !== "ER_DUP_FIELDNAME") throw error;
+    }
+  }
   if (demo) {
     const drainageProject = [
       "Pemasangan grating pada saluran drainase",
