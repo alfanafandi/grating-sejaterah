@@ -5,15 +5,16 @@ import { profile } from "@/lib/catalog";
 
 export const metadata = {
   title: "Profil Bengkel Steel Grating Galvanis",
-  description: "Profil usaha UD Grating Sejahterah di Sidoarjo, kapasitas bengkel fabrikasi steel grating galvanis, dan keterangan mutu pekerjaan.",
+  description: "Profil usaha GRATING SEJAHTERA di Buduran, Sidoarjo, kapasitas bengkel fabrikasi steel grating galvanis, dan keterangan mutu pekerjaan.",
 };
 
 export default async function Profile() {
   const company = await profile();
+  const companyName = company?.company_name && company.company_name !== "UD Grating Sejahterah" ? company.company_name : "GRATING SEJAHTERA";
   return <section className="frame catalog-page">
     <Breadcrumbs current="Profil bengkel" />
     <div className="detail-grid public-story">
-      <article className="detail-info"><h1>{company?.company_name || "Profil usaha"}</h1><p className="preserve">{company?.description}</p>
+      <article className="detail-info"><h1>{companyName}</h1><p className="preserve">{company?.description}</p>
         {company?.capacity && <><h3>Kapasitas bengkel</h3><p className="preserve">{company.capacity}</p></>}
         {company?.quality && <><h3>Mutu dan legalitas</h3><p className="preserve">{company.quality}</p></>}
         <Link className="button secondary" href="/kontak">Kontak dan lokasi</Link>

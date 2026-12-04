@@ -4,7 +4,7 @@ import { projects } from "@/lib/catalog";
 
 export const metadata = {
   title: "Portofolio Proyek Steel Grating Galvanis",
-  description: "Dokumentasi proyek steel grating galvanis untuk penutup saluran drainase, platform kerja, dan pekerjaan fabrikasi besi UD Grating Sejahterah.",
+  description: "Dokumentasi proyek steel grating galvanis untuk penutup saluran drainase, platform kerja, dan pekerjaan fabrikasi besi GRATING SEJAHTERA.",
 };
 
 export default async function Portfolio() {

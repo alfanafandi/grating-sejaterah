@@ -56,7 +56,7 @@ CREATE TABLE IF NOT EXISTS `company_profiles` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 INSERT INTO `company_profiles` (`id`, `company_name`, `description`, `address`, `maps_url`, `email`, `whatsapp_number`, `capacity`, `quality`) VALUES
-(1, 'UD Grating Sejahterah', 'Bengkel steel grating dan fabrikasi besi untuk kebutuhan proyek.', 'Sidoarjo, Jawa Timur', '', '', '', '', '');
+(1, 'GRATING SEJAHTERA', 'Bengkel steel grating galvanis dan fabrikasi besi untuk kebutuhan proyek.', 'Jalan Ir Juanda, No. 22, utara Balai Desa Damarsi, Buduran, Sidoarjo.', '', '', '6289687214715', '', '');
 
 -- --------------------------------------------------------
 -- Struktur tabel `inquiries`
