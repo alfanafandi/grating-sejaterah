@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export default async function PublicLayout({ children }) {
   const [company, groups] = await Promise.all([profile(), categories()]);
-  const name = company?.company_name && company.company_name !== "UD Grating Sejahterah" ? company.company_name : "GRATING SEJAHTERA";
+  const name = "GRATING SEJAHTERA";
   const address = company?.address && company.address !== "Sidoarjo, Jawa Timur" ? company.address : "Jalan Ir Juanda, No. 22, utara Balai Desa Damarsi, Buduran, Sidoarjo.";
   const wa = consultation("", company?.whatsapp_number || "6289687214715");
   return <CartProvider>
