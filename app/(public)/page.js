@@ -1,8 +1,14 @@
 import Link from "next/link";
 import { Factory, Layers, Scissors, ShieldCheck, Wrench } from "lucide-react";
 import { Photo } from "@/components/catalog";
+import { PortfolioCarousel } from "@/components/portfolio-showcase";
 import { consultation, products, profile, projects } from "@/lib/catalog";
-import { isIllustratedProductPhoto } from "@/lib/format";
+import { isIllustratedProductPhoto, productPhotoAlt } from "@/lib/format";
+
+export const metadata = {
+  title: { absolute: "Steel Grating Galvanis & Fabrikasi Besi | GRATING SEJAHTERA" },
+  description: "Pusat steel grating galvanis di Buduran, Sidoarjo untuk penutup saluran drainase, lantai platform, dan anak tangga. Tersedia ukuran standar maupun fabrikasi custom.",
+};
 
 const services = [
   { icon: Wrench, title: "Jasa las", desc: "Pengelasan konstruksi baja dan panel grating dengan hasil presisi dan kuat." },
@@ -19,7 +25,6 @@ export default async function Home() {
   const wa = consultation("", waNumber);
   const waProduct = consultation("Steel Grating Galvanis", waNumber);
   const address = company?.address && company.address !== "Sidoarjo, Jawa Timur" ? company.address : "Jalan Ir Juanda, No. 22, utara Balai Desa Damarsi, Buduran, Sidoarjo.";
-  const featuredProject = gallery[0];
   const applications = [];
   for (const entry of entries) {
     if (applications.some((item) => item.category_id === entry.category_id)) continue;
@@ -88,13 +93,13 @@ export default async function Home() {
     <section className="frame home-catalog" id="aplikasi">
       <div className="section-title home-section-title">
         <div>
-          <h2>Aplikasi steel grating</h2>
+          <h2>Aplikasi steel grating galvanis</h2>
           {demo && <p className="demo-note">Contoh produk untuk demo.</p>}
         </div>
         <Link href="/katalog" className="text-link rule-link">Lihat semua produk</Link>
       </div>
       {applications.length ? <div className="application-grid">{applications.map((entry) => <article key={entry.category_id} className="application">
-        <div className="application-photo"><Photo source={entry.image_url} alt={entry.name} sizes="(max-width: 500px) calc(100vw - 32px), (max-width: 780px) calc((100vw - 72px) / 3), (max-width: 1050px) calc((100vw - 100px) / 3), min(427px, calc((100vw - 152px) / 3))" /></div>
+        <div className="application-photo"><Photo source={entry.image_url} alt={productPhotoAlt(entry)} sizes="(max-width: 500px) calc(100vw - 32px), (max-width: 780px) calc((100vw - 72px) / 3), (max-width: 1050px) calc((100vw - 100px) / 3), min(427px, calc((100vw - 152px) / 3))" /></div>
         <div className="application-copy">
           <h3><Link href={"/katalog?kategori=" + entry.category_id}>{entry.category}</Link></h3>
           <p>{entry.name}{entry.dimensions && " · " + entry.dimensions}</p>
@@ -104,15 +109,9 @@ export default async function Home() {
         <p className="empty">Belum ada produk yang ditampilkan.</p>}
     </section>
 
-    {featuredProject && <section className="home-project">
-      <div className="frame home-project-grid">
-        <div className="home-project-copy">
-          <p className="eyebrow">{demo ? "Contoh penerapan" : "Portofolio"}</p>
-          <h2>{featuredProject.project_title}</h2>
-          <p>{featuredProject.description}</p>
-          <Link href={"/portofolio/" + featuredProject.id} className="text-link rule-link">Lihat detail proyek</Link>
-        </div>
-        <Photo source={featuredProject.image_url} alt={featuredProject.project_title} sizes="(max-width: 500px) calc(100vw - 32px), (max-width: 780px) calc(55vw - 19px), min(722px, 55vw)" />
+    {gallery.length > 0 && <section className="home-project">
+      <div className="frame">
+        <PortfolioCarousel entries={gallery} eyebrow={demo ? "Contoh penerapan" : "Portofolio"} showAllLink />
       </div>
     </section>}
 

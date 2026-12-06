@@ -3,7 +3,17 @@ import { MessageCircle } from "lucide-react";
 import { AddToCart, Photo } from "@/components/catalog";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { consultation, product, profile } from "@/lib/catalog";
-import { isIllustratedProductPhoto, price, stockLabels, surfaceLabels } from "@/lib/format";
+import { isIllustratedProductPhoto, price, productPhotoAlt, stockLabels, surfaceLabels, truncateText } from "@/lib/format";
+
+export async function generateMetadata({ params }) {
+  const { id } = await params;
+  const entry = /^\d+$/.test(id) ? await product(id) : null;
+  if (!entry) return { title: "Produk tidak ditemukan" };
+  return {
+    title: entry.finishing ? `${entry.name} — ${entry.finishing}` : `${entry.name} — Steel Grating Galvanis`,
+    description: truncateText(`${entry.name}${entry.category ? ` untuk ${entry.category.toLowerCase()}` : ""}. ${entry.description}${entry.dimensions ? ` Dimensi: ${entry.dimensions}.` : ""}${entry.finishing ? ` Finishing: ${entry.finishing}.` : ""}`),
+  };
+}
 
 export default async function ProductDetail({ params }) {
   const { id } = await params;
@@ -22,7 +32,7 @@ export default async function ProductDetail({ params }) {
         <h1>{entry.name}</h1><p>{entry.description}</p>
       </header>
       <div className="sheet-media">
-        <div className="detail-image"><Photo source={entry.image_url} alt={entry.name} sizes="(max-width: 780px) calc(100vw - 32px), (max-width: 1050px) calc(48vw - 30px), min(632px, calc(48vw - 56px))" priority /></div>
+        <div className="detail-image"><Photo source={entry.image_url} alt={productPhotoAlt(entry)} sizes="(max-width: 780px) calc(100vw - 32px), (max-width: 1050px) calc(48vw - 30px), min(632px, calc(48vw - 56px))" priority /></div>
         {isIllustratedProductPhoto(entry.image_url) && <p className="demo-note">Ilustrasi produk.</p>}
       </div>
       <div className="sheet-specs">

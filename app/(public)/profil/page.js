@@ -6,13 +6,14 @@ import { defaultAboutParagraphs } from "@/lib/about-defaults";
 import { profile } from "@/lib/catalog";
 
 export const metadata = {
-  title: "Profil usaha",
+  title: "Profil Bengkel Steel Grating Galvanis",
   description:
-    "Profil usaha UD Grating Sejahterah — spesialis steel grating galvanis dan solusi fabrikasi logam untuk proyek industri, drainase, platform, dan tangga.",
+    "Profil usaha GRATING SEJAHTERA di Buduran, Sidoarjo — spesialis steel grating galvanis dan solusi fabrikasi logam untuk proyek industri, drainase, platform, dan tangga.",
 };
 
 export default async function Profile() {
   const company = await profile();
+  const companyName = company?.company_name && company.company_name !== "UD Grating Sejahterah" ? company.company_name : "GRATING SEJAHTERA";
   const customAbout = company?.about_content?.trim();
   const paragraphs = customAbout
     ? customAbout.split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean)
@@ -23,7 +24,7 @@ export default async function Profile() {
       <Breadcrumbs current="Profil bengkel" />
 
       <header className="about-heading">
-        <p className="about-kicker">{company?.company_name || "GRATING SEJAHTERA"}</p>
+        <p className="about-kicker">{companyName}</p>
         <h1>Spesialis Steel Grating Galvanis dan Solusi Fabrikasi Logam</h1>
       </header>
 
@@ -60,7 +61,7 @@ export default async function Profile() {
           <figure className="about-figure">
             <Photo
               source="/images/hero.webp"
-              alt="Mesin fabrikasi dan lembaran baja di bengkel"
+              alt="Mesin potong plat dan fabrikasi baja untuk komponen steel grating galvanis di bengkel"
               sizes="(max-width: 780px) calc(100vw - 32px), (max-width: 1050px) calc(40vw - 24px), 480px"
               priority
             />
