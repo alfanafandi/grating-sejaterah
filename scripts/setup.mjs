@@ -71,15 +71,26 @@ try {
       await connection.beginTransaction();
       try {
         const samples = [
-          ["Drainase", "Grating Polos", "PLAIN", "Panel kisi dengan permukaan polos untuk penutup saluran.", "1.000 × 1.000 mm", "25 × 3 mm", "30 × 100 mm", "TETAP", 425000, "TERSEDIA", "/images/plain.webp"],
-          ["Platform", "Grating Bergerigi", "SERRATED", "Panel bergigi untuk area kerja dan jalur pejalan kaki.", "Menyesuaikan gambar kerja", "32 × 5 mm", "30 × 100 mm", "CUSTOM", null, "PRE_ORDER", "/images/serrated.webp"],
-          ["Tangga", "Anak Tangga Grating", "SERRATED", "Anak tangga kisi baja dengan pelat samping untuk pemasangan.", "750 × 250 mm", "25 × 3 mm", "30 × 100 mm", "TETAP", 285000, "TERSEDIA", "/images/stair.webp"],
+          ["Drainase", "Grating Polos", "PRODUK", "PLAIN", "Panel kisi dengan permukaan polos untuk penutup saluran.", "1.000 × 1.000 mm", "25 × 3 mm", "30 × 100 mm", "Galvanis celup panas", "lembar", "CUSTOM", null, "TERSEDIA", "/images/plain.webp"],
+          ["Platform", "Grating Bergerigi", "PRODUK", "SERRATED", "Panel bergigi untuk area kerja dan jalur pejalan kaki.", "Menyesuaikan gambar kerja", "32 × 5 mm", "30 × 100 mm", "Galvanis celup panas", "lembar", "CUSTOM", null, "PRE_ORDER", "/images/serrated.webp"],
+          ["Tangga", "Anak Tangga Grating", "PRODUK", "SERRATED", "Anak tangga kisi baja dengan pelat samping untuk pemasangan.", "750 × 250 mm", "25 × 3 mm", "30 × 100 mm", "Galvanis celup panas", "unit", "CUSTOM", null, "TERSEDIA", "/images/stair.webp"],
+          ["Jasa Fabrikasi", "Jasa Las", "JASA", null, "Pengelasan untuk menyambung komponen logam sesuai kebutuhan proyek.", "Menyesuaikan gambar kerja", "", "", "Menyesuaikan permintaan", "pekerjaan", "CUSTOM", null, "TERSEDIA", "/images/grating-workshop.webp"],
+          ["Jasa Fabrikasi", "Jasa Tekuk", "JASA", null, "Penekukan plat pada garis dan sudut yang ditentukan dalam gambar kerja.", "Menyesuaikan gambar kerja", "", "", "Menyesuaikan permintaan", "pekerjaan", "CUSTOM", null, "TERSEDIA", "/images/grating-workshop.webp"],
+          ["Jasa Fabrikasi", "Jasa Bending", "JASA", null, "Pembentukan logam mengikuti bentuk atau profil yang dibutuhkan proyek.", "Menyesuaikan gambar kerja", "", "", "Menyesuaikan permintaan", "pekerjaan", "CUSTOM", null, "TERSEDIA", "/images/grating-workshop.webp"],
+          ["Jasa Fabrikasi", "Jasa Potong", "JASA", null, "Pemotongan plat sesuai ukuran dan bentuk komponen dalam gambar kerja.", "Menyesuaikan gambar kerja", "", "", "Menyesuaikan permintaan", "pekerjaan", "CUSTOM", null, "TERSEDIA", "/images/grating-workshop.webp"],
+          ["Jasa Fabrikasi", "Fabrikasi Lainnya", "JASA", null, "Pengerjaan komponen logam sesuai spesifikasi proyek, termasuk layanan galvanisasi.", "Menyesuaikan gambar kerja", "", "", "Galvanis / sesuai proyek", "pekerjaan", "CUSTOM", null, "TERSEDIA", "/images/grating-workshop.webp"],
         ];
-        for (const [category, name, surface, description, dimensions, bearing, pitch, priceType, price, stock, image] of samples) {
-          const [row] = await connection.execute("INSERT INTO categories (name) VALUES (?)", [category]);
+        const categoryIds = new Map();
+        for (const [category, name, type, surface, description, dimensions, bearing, pitch, finishing, unit, priceType, price, stock, image] of samples) {
+          let categoryId = categoryIds.get(category);
+          if (!categoryId) {
+            const [row] = await connection.execute("INSERT INTO categories (name) VALUES (?)", [category]);
+            categoryId = row.insertId;
+            categoryIds.set(category, categoryId);
+          }
           await connection.execute(
-            "INSERT INTO products (category_id, name, surface, description, dimensions, bearing_bar, pitch, finishing, unit, price_type, base_price, stock_status, image_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            [row.insertId, name, surface, description, dimensions, bearing, pitch, "Galvanis celup panas", category === "Tangga" ? "unit" : "lembar", priceType, price, stock, image],
+            "INSERT INTO products (category_id, name, type, surface, description, dimensions, bearing_bar, pitch, finishing, unit, price_type, base_price, stock_status, image_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            [categoryId, name, type, surface, description, dimensions, bearing, pitch, finishing, unit, priceType, price, stock, image],
           );
         }
         await connection.execute(
