@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Check, MessageCircle, ShoppingBag, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
-import { money, normalizeWhatsappNumber, price } from "@/lib/format";
+import { money, normalizeEmail, normalizeWhatsappNumber, price } from "@/lib/format";
 import { useCart } from "./cart";
 import { Photo } from "./catalog";
 
@@ -94,6 +94,7 @@ export function Checkout({ products, demo }) {
   const { entries, items, ready, blocked, clear } = useEntries(products);
   const [error, setError] = useState(null);
   const [phoneError, setPhoneError] = useState("");
+  const [emailError, setEmailError] = useState("");
   const [result, setResult] = useState(null);
   const [pending, setPending] = useState(false);
   const locked = useRef(false);
@@ -107,6 +108,11 @@ export function Checkout({ products, demo }) {
     if (!normalizeWhatsappNumber(payload.customerPhone)) {
       setPhoneError("Masukkan nomor WhatsApp dengan 8–15 digit.");
       form.elements.customerPhone.focus();
+      return;
+    }
+    if (!normalizeEmail(payload.customerEmail)) {
+      setEmailError("Masukkan format email yang valid, misalnya nama@perusahaan.com.");
+      form.elements.customerEmail.focus();
       return;
     }
     locked.current = true;
@@ -155,6 +161,17 @@ export function Checkout({ products, demo }) {
           aria-invalid={phoneError ? true : undefined} aria-describedby={phoneError ? "checkout-phone-error" : undefined}
           onChange={() => setPhoneError("")} />
         {phoneError && <small className="field-error" id="checkout-phone-error" role="alert">{phoneError}</small>}
+      </label>
+      <label>Email
+        <input name="customerEmail" type="email" autoComplete="email" required maxLength={150} placeholder="Masukkan alamat email Anda"
+          aria-invalid={emailError ? true : undefined} aria-describedby={emailError ? "checkout-email-error" : undefined}
+          onChange={() => setEmailError("")}
+          onBlur={(event) => {
+            if (event.target.value.trim() && !normalizeEmail(event.target.value)) {
+              setEmailError("Masukkan format email yang valid, misalnya nama@perusahaan.com.");
+            }
+          }} />
+        {emailError && <small className="field-error" id="checkout-email-error" role="alert">{emailError}</small>}
       </label>
       <label>Alamat pengiriman<textarea name="shippingAddress" autoComplete="street-address" required maxLength={255} rows={3} /></label>
       <label><span className="field-title">Catatan pengajuan <small>(opsional)</small></span><textarea name="notes" maxLength={500} rows={3} /></label>

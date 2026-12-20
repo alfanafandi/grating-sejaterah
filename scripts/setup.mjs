@@ -33,6 +33,71 @@ try {
   for (const statement of schema.split(";").filter((entry) => entry.trim())) {
     await connection.query(statement);
   }
+  const [[statusCol]] = await connection.execute(
+    "SELECT COLUMN_TYPE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'inquiries' AND COLUMN_NAME = 'status'",
+    [databaseName],
+  );
+  const targetEnum = "ENUM('PERMINTAAN_MASUK','MENUNGGU_PEMBAYARAN_DP','PESANAN_DIKONFIRMASI','PROSES_PRODUKSI','MENUNGGU_PELUNASAN','SIAP_DIKIRIM_SELESAI','DITOLAK','DIBATALKAN')";
+  if (statusCol && (statusCol.COLUMN_TYPE.includes("'MENUNGGU_KONFIRMASI_WA'") || statusCol.COLUMN_TYPE.includes("'BARU'") || !statusCol.COLUMN_TYPE.includes("'SIAP_DIKIRIM_SELESAI'"))) {
+    await connection.query(
+      "ALTER TABLE inquiries MODIFY COLUMN status ENUM('BARU','PENAWARAN_DIKIRIM','DIPROSES','SELESAI','BATAL','PERMINTAAN_DITERIMA','SEDANG_DITINJAU','MENUNGGU_KONFIRMASI','PESANAN_DIKONFIRMASI','PROSES_PRODUKSI','QUALITY_CONTROL','SIAP_DIKIRIM','PESANAN_SELESAI','DITOLAK','DIBATALKAN','MENUNGGU_KONFIRMASI_WA','PERMINTAAN_MASUK','PEMERIKSAAN_PESANAN','PENENTUAN_HARGA','MENUNGGU_PEMBAYARAN_DP','VERIFIKASI_DP','MENUNGGU_PELUNASAN','VERIFIKASI_PELUNASAN','SIAP_DIKIRIM_SELESAI') NOT NULL DEFAULT 'PERMINTAAN_MASUK'",
+    );
+    const statusMap = [
+      ["BARU", "PERMINTAAN_MASUK"],
+      ["PERMINTAAN_DITERIMA", "PERMINTAAN_MASUK"],
+      ["MENUNGGU_KONFIRMASI_WA", "PERMINTAAN_MASUK"],
+      ["SEDANG_DITINJAU", "PERMINTAAN_MASUK"],
+      ["PEMERIKSAAN_PESANAN", "PERMINTAAN_MASUK"],
+      ["PENAWARAN_DIKIRIM", "PERMINTAAN_MASUK"],
+      ["MENUNGGU_KONFIRMASI", "PERMINTAAN_MASUK"],
+      ["PENENTUAN_HARGA", "PERMINTAAN_MASUK"],
+      ["VERIFIKASI_DP", "MENUNGGU_PEMBAYARAN_DP"],
+      ["DIPROSES", "PROSES_PRODUKSI"],
+      ["QUALITY_CONTROL", "PROSES_PRODUKSI"],
+      ["VERIFIKASI_PELUNASAN", "MENUNGGU_PELUNASAN"],
+      ["SIAP_DIKIRIM", "SIAP_DIKIRIM_SELESAI"],
+      ["PESANAN_SELESAI", "SIAP_DIKIRIM_SELESAI"],
+      ["SELESAI", "SIAP_DIKIRIM_SELESAI"],
+      ["BATAL", "DIBATALKAN"],
+    ];
+    for (const [legacy, modern] of statusMap) {
+      await connection.execute("UPDATE inquiries SET status = ? WHERE status = ?", [modern, legacy]);
+    }
+    await connection.query(
+      `ALTER TABLE inquiries MODIFY COLUMN status ${targetEnum} NOT NULL DEFAULT 'PERMINTAAN_MASUK'`,
+    );
+  }
+  const inquiryExtraCols = [
+    ["customer_email", "VARCHAR(150) NOT NULL DEFAULT '' AFTER customer_phone"],
+    ["payment_status", "ENUM('BELUM_DIBAYAR','MENUNGGU_DP','DP_TERVERIFIKASI','MENUNGGU_PELUNASAN','LUNAS') NOT NULL DEFAULT 'BELUM_DIBAYAR'"],
+    ["subtotal_amount", "DECIMAL(15,2) NOT NULL DEFAULT 0"],
+    ["additional_fee", "DECIMAL(15,2) NOT NULL DEFAULT 0"],
+    ["total_amount", "DECIMAL(15,2) NOT NULL DEFAULT 0"],
+    ["dp_amount", "DECIMAL(15,2) NOT NULL DEFAULT 0"],
+    ["remaining_amount", "DECIMAL(15,2) NOT NULL DEFAULT 0"],
+    ["pricing_saved_at", "DATETIME NULL"],
+    ["invoice_number", "VARCHAR(32) NULL UNIQUE"],
+    ["invoice_issued_at", "DATETIME NULL"],
+  ];
+  for (const [colName, colDef] of inquiryExtraCols) {
+    const [[col]] = await connection.execute(
+      "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'inquiries' AND COLUMN_NAME = ?",
+      [databaseName, colName],
+    );
+    if (!col) await connection.query(`ALTER TABLE inquiries ADD COLUMN ${colName} ${colDef}`);
+  }
+  const [[specCol]] = await connection.execute(
+    "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'inquiry_items' AND COLUMN_NAME = 'spec_snapshot'",
+    [databaseName],
+  );
+  if (!specCol) {
+    await connection.query("ALTER TABLE inquiry_items ADD COLUMN spec_snapshot VARCHAR(255) NOT NULL DEFAULT '' AFTER product_name_snapshot");
+  }
+  await connection.query(
+    "INSERT INTO inquiry_status_history (inquiry_id, from_status, to_status, actor_id, actor_name, note, created_at) " +
+    "SELECT i.id, NULL, i.status, NULL, 'Sistem', 'Status awal pesanan tercatat saat migrasi sistem.', i.created_at " +
+    "FROM inquiries i LEFT JOIN inquiry_status_history h ON h.inquiry_id = i.id WHERE h.id IS NULL",
+  );
   const [[existing]] = await connection.execute("SELECT id FROM users WHERE username = ?", [username]);
   if (!existing) {
     const initialPassword = password || (demo ? randomBytes(18).toString("base64url") : "");

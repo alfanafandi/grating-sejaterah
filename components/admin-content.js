@@ -1,21 +1,24 @@
 import Link from "next/link";
 import { Box, ClipboardList, Images } from "lucide-react";
 import { AdminForm } from "./admin-form";
+import { AdminOrderWorkspace } from "./admin-order-workspace";
+import { PaymentStatusBadge } from "./order-progress";
 import { Photo } from "./catalog";
 import { RichTextEditor } from "./rich-text-editor";
 import { defaultAboutText, parseAdvantages } from "@/lib/about-defaults";
 import { normalizeToEditorHtml } from "@/lib/rich-text";
-import { categories, products, projects } from "@/lib/catalog";
+import { categories, products, profile, projects } from "@/lib/catalog";
 import { one } from "@/lib/db.mjs";
 import { date, money, price, statuses, stockLabels } from "@/lib/format";
 import { inquiries } from "@/lib/inquiries";
-import { removeContent, saveContent, updateStatus } from "@/lib/admin-actions";
+import { statusBadgeTone } from "@/lib/order-status";
+import { removeContent, saveContent } from "@/lib/admin-actions";
 
 export const contentLabels = { produk: "Produk & jasa", kategori: "Kategori", portofolio: "Portofolio" };
 const contentSingular = { produk: "produk atau jasa", kategori: "kategori", portofolio: "proyek" };
 
 export function Status({ value }) {
-  return <span className={"stock " + ({ BARU: "pre_order", SELESAI: "tersedia", BATAL: "habis" }[value] || "")}>{statuses[value]}</span>;
+  return <span className={"stock " + statusBadgeTone(value)}>{statuses[value] || value}</span>;
 }
 
 function AdminTable({ columns, children }) {
@@ -34,12 +37,13 @@ function Cell({ label, children, wide = false }) {
 
 export function InquiryTable({ entries }) {
   if (!entries.length) return <div className="empty"><p>Belum ada permintaan penawaran.</p></div>;
-  return <AdminTable columns={["ID", "Pelanggan", "Tanggal", "Status", "Tindakan"]}>
+  return <AdminTable columns={["ID", "Pelanggan", "Tanggal", "Status", "Pembayaran", "Tindakan"]}>
     {entries.map((entry) => <tr key={entry.id} role="row">
       <Cell label="ID">#{entry.id}</Cell>
       <Cell label="Pelanggan">{entry.customer_name}</Cell>
       <Cell label="Tanggal">{date(entry.created_at)}</Cell>
       <Cell label="Status"><Status value={entry.status} /></Cell>
+      <Cell label="Pembayaran"><PaymentStatusBadge status={entry.payment_status} /></Cell>
       <Cell wide><Link className="text-link table-action" href={"/admin/rfq/" + entry.id}>Lihat detail</Link></Cell>
     </tr>)}
   </AdminTable>;
@@ -47,11 +51,11 @@ export function InquiryTable({ entries }) {
 
 export async function Dashboard() {
   const [metrics, recent] = await Promise.all([
-    one("SELECT (SELECT COUNT(*) FROM inquiries WHERE status = 'BARU') AS pending, (SELECT COUNT(*) FROM products WHERE is_active = TRUE) AS products, (SELECT COUNT(*) FROM portfolios WHERE is_published = TRUE) AS projects"),
+    one("SELECT (SELECT COUNT(*) FROM inquiries WHERE status = 'PERMINTAAN_MASUK') AS pending, (SELECT COUNT(*) FROM products WHERE is_active = TRUE) AS products, (SELECT COUNT(*) FROM portfolios WHERE is_published = TRUE) AS projects"),
     inquiries(null, true),
   ]);
   const cards = [
-    ["Permintaan baru", metrics.pending, ClipboardList, "/admin/rfq?status=BARU"],
+    ["Permintaan masuk", metrics.pending, ClipboardList, "/admin/rfq?status=PERMINTAAN_MASUK"],
     ["Produk aktif", metrics.products, Box, "/admin/produk"],
     ["Proyek terbit", metrics.projects, Images, "/admin/portofolio"],
   ];
@@ -83,38 +87,31 @@ export async function InquiryList({ status }) {
   </>;
 }
 
-export function InquiryDetail({ entry }) {
+export async function InquiryDetail({ entry }) {
+  const company = await profile();
+  const companyName = company?.company_name && company.company_name !== "UD Grating Sejahterah" ? company.company_name : "GRATING SEJAHTERA";
+  const companyAddress = company?.address && company.address !== "Sidoarjo, Jawa Timur"
+    ? company.address
+    : "Jalan Ir Juanda, no.22, Utara Balai Desa Damarsi, Buduran, Sidoarjo, 61252";
+  const bankInfo = process.env.PAYMENT_BANK_INFO || "";
   return <>
     <Link className="text-link breadcrumb" href="/admin/rfq">Kembali ke daftar RFQ</Link>
-    <div className="admin-heading"><div><h1>Permintaan #{entry.id}</h1><p>Diajukan {date(entry.created_at)}</p></div><Status value={entry.status} /></div>
-    <div className="admin-detail-grid">
-      <div className="panel">
-        <h2>Informasi pelanggan</h2>
-        <dl className="info-list">
-          <div><dt>Nama</dt><dd>{entry.customer_name}</dd></div>
-          <div><dt>WhatsApp</dt><dd>{entry.customer_phone}</dd></div>
-          <div><dt>Alamat pengiriman</dt><dd className="preserve">{entry.shipping_address}</dd></div>
-          {entry.custom_notes && <div><dt>Catatan</dt><dd className="preserve">{entry.custom_notes}</dd></div>}
-        </dl>
-      </div>
-      <div className="panel"><h2>Tindak lanjut</h2>
-        <AdminForm action={updateStatus.bind(null, entry.id)} className="form-panel" submit="Simpan status">
-          <label>Status<select name="status" aria-label="Status" defaultValue={entry.status}>
-            {Object.entries(statuses).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-          </select></label>
-        </AdminForm>
+    <div className="admin-heading">
+      <div><h1>Permintaan #{entry.id}</h1><p>Diajukan {date(entry.created_at)}{entry.invoice_number ? ` · No. Invoice: ${entry.invoice_number}` : ""}</p></div>
+      <div className="admin-heading-badges">
+        <Status value={entry.status} />
+        <PaymentStatusBadge status={entry.payment_status} />
       </div>
     </div>
-    <div className="panel admin-table">
-      <div className="section-title"><h2>Item pengajuan</h2></div>
-      <AdminTable columns={["Produk", "Jumlah", "Harga satuan saat diajukan"]}>
-        {entry.items.map((item) => <tr key={item.id} role="row">
-          <Cell label="Produk" wide>{item.product_name_snapshot}{item.item_notes && <small>{item.item_notes}</small>}</Cell>
-          <Cell label="Jumlah">{item.quantity} {item.unit_snapshot}</Cell>
-          <Cell label="Harga satuan">{item.unit_price_snapshot === null ? "Sesuai penawaran" : money(item.unit_price_snapshot)}</Cell>
-        </tr>)}
-      </AdminTable>
-    </div>
+
+    <section className="panel order-compact-bar" aria-label="Ringkasan Pesanan">
+      <div className="order-compact-item"><span>Pelanggan</span><strong>{entry.customer_name}</strong></div>
+      <div className="order-compact-item"><span>WhatsApp</span><strong>{entry.customer_phone}</strong></div>
+      <div className="order-compact-item"><span>Total Item</span><strong>{entry.items.length} jenis produk</strong></div>
+      <div className="order-compact-item"><span>Total Harga</span><strong>{Number(entry.total_amount) > 0 ? money(entry.total_amount) : "Belum ditentukan"}</strong></div>
+    </section>
+
+    <AdminOrderWorkspace entry={entry} companyName={companyName} companyAddress={companyAddress} bankInfo={bankInfo} />
   </>;
 }
 

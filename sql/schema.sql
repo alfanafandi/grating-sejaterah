@@ -66,9 +66,19 @@ CREATE TABLE IF NOT EXISTS inquiries (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   customer_name VARCHAR(100) NOT NULL,
   customer_phone VARCHAR(20) NOT NULL,
+  customer_email VARCHAR(150) NOT NULL DEFAULT '',
   shipping_address VARCHAR(255) NOT NULL,
   custom_notes TEXT NOT NULL,
-  status ENUM('BARU','PENAWARAN_DIKIRIM','DIPROSES','SELESAI','BATAL') NOT NULL DEFAULT 'BARU',
+  status ENUM('PERMINTAAN_MASUK','MENUNGGU_PEMBAYARAN_DP','PESANAN_DIKONFIRMASI','PROSES_PRODUKSI','MENUNGGU_PELUNASAN','SIAP_DIKIRIM_SELESAI','DITOLAK','DIBATALKAN') NOT NULL DEFAULT 'PERMINTAAN_MASUK',
+  payment_status ENUM('BELUM_DIBAYAR','MENUNGGU_DP','DP_TERVERIFIKASI','MENUNGGU_PELUNASAN','LUNAS') NOT NULL DEFAULT 'BELUM_DIBAYAR',
+  subtotal_amount DECIMAL(15,2) NOT NULL DEFAULT 0,
+  additional_fee DECIMAL(15,2) NOT NULL DEFAULT 0,
+  total_amount DECIMAL(15,2) NOT NULL DEFAULT 0,
+  dp_amount DECIMAL(15,2) NOT NULL DEFAULT 0,
+  remaining_amount DECIMAL(15,2) NOT NULL DEFAULT 0,
+  pricing_saved_at DATETIME NULL,
+  invoice_number VARCHAR(32) NULL UNIQUE,
+  invoice_issued_at DATETIME NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   idempotency_key CHAR(36) NOT NULL UNIQUE,
   request_hash CHAR(64) NOT NULL,
@@ -82,10 +92,53 @@ CREATE TABLE IF NOT EXISTS inquiry_items (
   product_id INT UNSIGNED NOT NULL,
   quantity INT UNSIGNED NOT NULL,
   product_name_snapshot VARCHAR(150) NOT NULL,
+  spec_snapshot VARCHAR(255) NOT NULL DEFAULT '',
   unit_price_snapshot DECIMAL(15,2) NULL,
   unit_snapshot VARCHAR(32) NOT NULL,
   item_notes TEXT NOT NULL,
   FOREIGN KEY (inquiry_id) REFERENCES inquiries(id),
   FOREIGN KEY (product_id) REFERENCES products(id),
   CHECK (quantity > 0)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS inquiry_status_history (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  inquiry_id INT UNSIGNED NOT NULL,
+  from_status VARCHAR(32) NULL,
+  to_status VARCHAR(32) NOT NULL,
+  actor_id INT UNSIGNED NULL,
+  actor_name VARCHAR(100) NOT NULL,
+  note TEXT NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (inquiry_id) REFERENCES inquiries(id) ON DELETE CASCADE,
+  FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE SET NULL,
+  INDEX inquiry_history_recent (inquiry_id, created_at, id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS inquiry_payments (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  inquiry_id INT UNSIGNED NOT NULL,
+  payment_stage ENUM('DP','PELUNASAN') NOT NULL,
+  amount DECIMAL(15,2) NOT NULL,
+  actor_id INT UNSIGNED NULL,
+  actor_name VARCHAR(100) NOT NULL,
+  note TEXT NOT NULL,
+  verified_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (inquiry_id) REFERENCES inquiries(id) ON DELETE CASCADE,
+  FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE SET NULL,
+  INDEX inquiry_payments_recent (inquiry_id, verified_at, id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS inquiry_activities (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  inquiry_id INT UNSIGNED NOT NULL,
+  order_status VARCHAR(32) NOT NULL,
+  activity_type VARCHAR(100) NOT NULL,
+  note TEXT NOT NULL,
+  actor_id INT UNSIGNED NULL,
+  actor_name VARCHAR(100) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (inquiry_id) REFERENCES inquiries(id) ON DELETE CASCADE,
+  FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE SET NULL,
+  INDEX inquiry_activities_recent (inquiry_id, created_at, id)
 ) ENGINE=InnoDB;
