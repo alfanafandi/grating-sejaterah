@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Box, Building2, ClipboardList, Images, LayoutDashboard, Menu, Tags } from "lucide-react";
+import { Box, Building2, CalendarDays, ClipboardList, Images, LayoutDashboard, Menu, Tags } from "lucide-react";
 import { useRef, useState } from "react";
 
 const links = [
   ["/admin", "Ringkasan", LayoutDashboard], ["/admin/rfq", "Permintaan penawaran", ClipboardList],
+  ["/admin/rekap", "Rekap bulanan", CalendarDays],
   ["/admin/produk", "Produk & jasa", Box], ["/admin/kategori", "Kategori", Tags],
   ["/admin/portofolio", "Portofolio", Images], ["/admin/profil", "Profil usaha", Building2],
 ];

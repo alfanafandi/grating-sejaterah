@@ -1,0 +1,46 @@
+.filters {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.filters label {
+  display: grid;
+  gap: 4px;
+  font-size: .9rem;
+  font-weight: 600;
+}
+
+.summary {
+  grid-template-columns: 1.5fr 1fr 1fr;
+  overflow-wrap: anywhere;
+}
+
+.summary strong {
+  font-size: clamp(1.35rem, 2vw, 2rem);
+  letter-spacing: -.035em;
+}
+
+.report p {
+  margin: 8px 0 18px;
+  color: var(--muted);
+}
+
+.report table {
+  font-variant-numeric: tabular-nums;
+}
+
+.report tr > :last-child {
+  font-weight: 700;
+}
+
+@container (min-width: 800px) {
+  .report table tr > :not(:first-child) { text-align: right; }
+}
+
+@media (max-width: 760px) {
+  .summary { grid-template-columns: 1fr 1fr; }
+  .summary > :first-child { grid-column: 1 / -1; border-bottom: 1px solid var(--line); }
+  .summary > :nth-child(2) { border-left: 0; }
+}
