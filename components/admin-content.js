@@ -4,7 +4,9 @@ import { AdminForm } from "./admin-form";
 import { AdminOrderWorkspace } from "./admin-order-workspace";
 import { PaymentStatusBadge } from "./order-progress";
 import { Photo } from "./catalog";
-import { defaultAboutParagraphs, parseAdvantages } from "@/lib/about-defaults";
+import { RichTextEditor } from "./rich-text-editor";
+import { defaultAboutText, parseAdvantages } from "@/lib/about-defaults";
+import { normalizeToEditorHtml } from "@/lib/rich-text";
 import { categories, products, profile, projects } from "@/lib/catalog";
 import { one } from "@/lib/db.mjs";
 import { date, money, price, statuses, stockLabels } from "@/lib/format";
@@ -204,10 +206,7 @@ export async function ContentEdit({ section, entry }) {
 }
 
 export function ProfileEdit({ entry }) {
-  const savedParagraphs = entry?.about_content?.trim()
-    ? entry.about_content.trim().split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean)
-    : defaultAboutParagraphs;
-  const paragraphs = Array.from({ length: 5 }, (_, index) => savedParagraphs[index] || "");
+  const initialAboutHtml = normalizeToEditorHtml(entry?.about_content?.trim() || defaultAboutText);
   const advantages = parseAdvantages(entry?.why_choose || "");
   const points = Array.from({ length: 5 }, (_, index) => advantages[index] || { title: "", description: "" });
 
@@ -218,15 +217,10 @@ export function ProfileEdit({ entry }) {
         <Input field="company_name" label="Nama usaha" entry={entry} max={150} required />
         <TextArea field="description" label="Profil, sejarah, visi dan misi (ringkasan beranda)" entry={entry} max={5000} required />
 
-        <fieldset className="admin-group">
-          <legend className="admin-group-title">Tentang Kami (halaman profil)</legend>
-          {paragraphs.map((text, index) => (
-            <label key={index}>
-              Paragraf {index + 1}
-              <textarea name={`about_paragraph_${index}`} rows={3} defaultValue={text} maxLength={1500} />
-            </label>
-          ))}
-        </fieldset>
+        <div className="admin-group">
+          <span id="about-editor-label" className="admin-group-title">Tentang Kami (halaman profil)</span>
+          <RichTextEditor name="about_content" initialValue={initialAboutHtml} labelId="about-editor-label" />
+        </div>
 
         <fieldset className="admin-group">
           <legend className="admin-group-title">Mengapa Memilih Steel Grating Kami?</legend>
