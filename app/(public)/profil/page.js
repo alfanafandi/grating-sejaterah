@@ -2,8 +2,9 @@ import Link from "next/link";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { Photo } from "@/components/catalog";
 import { WhyChooseGrating } from "@/components/why-choose-grating";
-import { defaultAboutParagraphs } from "@/lib/about-defaults";
+import { defaultAboutText } from "@/lib/about-defaults";
 import { profile } from "@/lib/catalog";
+import { normalizeToEditorHtml } from "@/lib/rich-text";
 
 export const metadata = {
   title: "Profil Bengkel Steel Grating Galvanis",
@@ -14,10 +15,7 @@ export const metadata = {
 export default async function Profile() {
   const company = await profile();
   const companyName = company?.company_name && company.company_name !== "UD Grating Sejahterah" ? company.company_name : "GRATING SEJAHTERA";
-  const customAbout = company?.about_content?.trim();
-  const paragraphs = customAbout
-    ? customAbout.split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean)
-    : defaultAboutParagraphs;
+  const aboutHtml = normalizeToEditorHtml(company?.about_content?.trim() || defaultAboutText);
 
   return (
     <section className="frame catalog-page about-page">
@@ -30,13 +28,7 @@ export default async function Profile() {
 
       <div className="about-grid">
         <article className="about-story">
-          <div className="about-paragraphs">
-            {paragraphs.map((paragraph, index) => (
-              <p key={index} className={customAbout ? "preserve" : undefined}>
-                {paragraph}
-              </p>
-            ))}
-          </div>
+          <div className="about-paragraphs about-rich-content" dangerouslySetInnerHTML={{ __html: aboutHtml }} />
 
           <blockquote className="about-quote">
             Steel Grating Specialist &ndash; Delivering Quality, Strength, and Precision.
