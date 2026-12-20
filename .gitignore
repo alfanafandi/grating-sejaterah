@@ -7,3 +7,12 @@ storage/
 /AGENTS.md
 /pti/
 /assets/
+
+# Local database dumps and backups
+*.sql
+*.sql.*
+*.dump
+*.dump.*
+*.bak
+!/sql/schema.sql
+!/sql/migrations/**/*.sql
