@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { saveOrderPricingAction } from "@/lib/admin-actions";
+import { QuantityStepper } from "@/components/quantity-stepper";
 import { money } from "@/lib/format";
 import { calculateOrderTotals, TERMINAL_STATUSES } from "@/lib/order-status";
 
@@ -71,18 +72,16 @@ export function AdminOrderPricing({ entry }) {
             <strong>{item.name}</strong>
             {item.spec && <small>{item.spec}</small>}
           </div>
-          <label>
-            Jumlah ({item.unit})
-            <input
-              type="number"
-              min={1}
-              max={99999}
-              required
-              disabled={isTerminal || pending}
+          <div className="pricing-qty-field">
+            <span>Jumlah ({item.unit})</span>
+            <QuantityStepper
               value={item.quantity}
-              onChange={(event) => updateItem(index, "quantity", event.target.value)}
+              name={item.name}
+              disabled={isTerminal || pending}
+              className="qty-stepper-lg"
+              onChange={(next) => updateItem(index, "quantity", String(next))}
             />
-          </label>
+          </div>
           <label>
             Harga satuan (Rp)
             <input

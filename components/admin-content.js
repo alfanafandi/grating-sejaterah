@@ -2,20 +2,21 @@ import Link from "next/link";
 import { Box, ClipboardList, Images } from "lucide-react";
 import { AdminForm } from "./admin-form";
 import { AdminOrderWorkspace } from "./admin-order-workspace";
+import { CustomSelect } from "./custom-select";
 import { PaymentStatusBadge } from "./order-progress";
 import { Photo } from "./catalog";
 import { RichTextEditor } from "./rich-text-editor";
 import { defaultAboutText, parseAdvantages } from "@/lib/about-defaults";
 import { normalizeToEditorHtml } from "@/lib/rich-text";
-import { categories, products, profile, projects } from "@/lib/catalog";
+import { products, profile, projects } from "@/lib/catalog";
 import { one } from "@/lib/db.mjs";
 import { date, money, price, statuses, stockLabels } from "@/lib/format";
 import { inquiries } from "@/lib/inquiries";
 import { statusBadgeTone } from "@/lib/order-status";
 import { removeContent, saveContent } from "@/lib/admin-actions";
 
-export const contentLabels = { produk: "Produk & jasa", kategori: "Kategori", portofolio: "Portofolio" };
-const contentSingular = { produk: "produk atau jasa", kategori: "kategori", portofolio: "proyek" };
+export const contentLabels = { produk: "Produk & jasa", portofolio: "Portofolio" };
+const contentSingular = { produk: "produk atau jasa", portofolio: "proyek" };
 
 export function Status({ value }) {
   return <span className={"stock " + statusBadgeTone(value)}>{statuses[value] || value}</span>;
@@ -78,8 +79,8 @@ export async function InquiryList({ status }) {
   return <>
     <div className="admin-heading"><div><h1>Permintaan penawaran</h1><p>Buka rincian pesanan dan perbarui status tindak lanjut.</p></div></div>
     <div className="panel admin-table">
-      <form className="table-filter" action="/admin/rfq"><label htmlFor="status-filter">Status</label>
-        <select name="status" id="status-filter" defaultValue={selected}><option value="">Semua status</option>{Object.entries(statuses).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
+      <form className="table-filter" action="/admin/rfq">
+        <CustomSelect label="Status" name="status" defaultValue={selected} className="table-filter-select" options={[["", "Semua status"], ...Object.entries(statuses)]} />
         <button className="button secondary">Terapkan</button>
       </form>
       <InquiryTable entries={entries} />
@@ -116,18 +117,44 @@ export async function InquiryDetail({ entry }) {
 }
 
 export async function ContentList({ section }) {
-  const entries = await ({ produk: () => products(true), kategori: categories, portofolio: () => projects(true) }[section])();
+  const entries = await ({ produk: () => products(true), portofolio: () => projects(true) }[section])();
   const singular = contentSingular[section];
-  const columns = ["Nama", ...(section === "produk" ? ["Harga", "Ketersediaan"] : section === "portofolio" ? ["Publikasi"] : []), "Tindakan"];
+
+  if (section === "produk") {
+    const productItems = entries.filter((entry) => entry.type !== "JASA");
+    const serviceItems = entries.filter((entry) => entry.type === "JASA");
+    const groups = [
+      ["Produk", productItems, "Belum ada produk."],
+      ["Jasa", serviceItems, "Belum ada jasa."],
+    ];
+    return <>
+      <div className="admin-heading admin-heading-plain"><h1>{contentLabels[section]}</h1><Link className="button primary" href="/admin/produk/baru">Tambah {singular}</Link></div>
+      <div className="admin-catalog-groups">
+        {groups.map(([title, items, emptyText]) => (
+          <section key={title} className="admin-catalog-group" aria-label={title}>
+            <h2>{title} <span className="section-count">{items.length} item</span></h2>
+            {items.length ? <AdminTable columns={["Nama", "Harga", "Ketersediaan", "Tindakan"]}>
+              {items.map((entry) => <tr key={entry.id} role="row">
+                <Cell label="Nama" wide>{entry.name}</Cell>
+                <Cell label="Harga">{price(entry)}</Cell>
+                <Cell label="Ketersediaan">{entry.is_active ? stockLabels[entry.stock_status] : "Nonaktif"}</Cell>
+                <Cell wide><Link className="text-link table-action" href={"/admin/produk/" + entry.id}>Edit</Link></Cell>
+              </tr>)}
+            </AdminTable> : <p className="admin-empty-line">{emptyText}</p>}
+          </section>
+        ))}
+      </div>
+    </>;
+  }
+
   return <>
     <div className="admin-heading"><h1>{contentLabels[section]}</h1><Link className="button primary" href={"/admin/" + section + "/baru"}>Tambah {singular}</Link></div>
     <div className="panel admin-table">
-      {entries.length ? <AdminTable columns={columns}>
+      {entries.length ? <AdminTable columns={["Nama", "Publikasi", "Tindakan"]}>
         {entries.map((entry) => <tr key={entry.id} role="row">
-          <Cell label="Nama" wide={section === "produk"}>{entry.name || entry.project_title}{entry.category && <small>{entry.category}</small>}</Cell>
-          {section === "produk" && <><Cell label="Harga">{price(entry)}</Cell><Cell label="Ketersediaan">{entry.is_active ? stockLabels[entry.stock_status] : "Nonaktif"}</Cell></>}
-          {section === "portofolio" && <Cell label="Publikasi">{entry.is_published ? "Terbit" : "Draf"}</Cell>}
-          <Cell wide={section !== "kategori"}><Link className="text-link table-action" href={"/admin/" + section + "/" + entry.id}>Edit</Link></Cell>
+          <Cell label="Nama">{entry.project_title}</Cell>
+          <Cell label="Publikasi">{entry.is_published ? "Terbit" : "Draf"}</Cell>
+          <Cell wide><Link className="text-link table-action" href={"/admin/" + section + "/" + entry.id}>Edit</Link></Cell>
         </tr>)}
       </AdminTable> : <div className="empty"><p>Belum ada {singular}.</p></div>}
     </div>
@@ -143,18 +170,15 @@ function TextArea({ field, label, entry, max = 3000, required = false, rows = 3,
 }
 
 function Select({ field, label, entry, options, initial = "" }) {
-  return <label>{label}<select name={field} defaultValue={entry?.[field] ?? initial} required={field === "category_id"}>
-    {options.map(([value, name]) => <option key={value} value={value}>{name}</option>)}
-  </select></label>;
+  return <CustomSelect label={label} name={field} defaultValue={entry?.[field] ?? initial} options={options} />;
 }
 
-function ProductFields({ entry, groups }) {
+function ProductFields({ entry }) {
   return <>
     <Input field="name" label="Nama produk atau jasa" entry={entry} max={150} required />
     <TextArea field="description" label="Deskripsi" entry={entry} required />
     <div className="field-grid">
-      <Select field="category_id" label="Kategori" entry={entry} options={[["", "Pilih kategori"], ...groups.map((group) => [group.id, group.name])]} />
-      <Select field="type" label="Jenis item" entry={entry} initial="PRODUK" options={[["PRODUK", "Produk"], ["JASA", "Jasa"]]} />
+      <Select field="type" label="Kategori" entry={entry} initial="PRODUK" options={[["PRODUK", "Produk"], ["JASA", "Jasa"]]} />
       <Select field="surface" label="Tipe permukaan" entry={entry} options={[["", "Tidak berlaku"], ["PLAIN", "Polos"], ["SERRATED", "Bergerigi"]]} />
       <Input field="dimensions" label="Dimensi" entry={entry} placeholder="Contoh 1.000 × 1.000 mm" />
       <Input field="bearing_bar" label="Bearing bar" entry={entry} />
@@ -165,7 +189,6 @@ function ProductFields({ entry, groups }) {
       <Input field="base_price" label="Harga tetap (Rp)" entry={entry} type="number" min="0" max="9999999999999.99" step="0.01" />
       <Select field="stock_status" label="Status ketersediaan" entry={entry} initial="TERSEDIA" options={Object.entries(stockLabels)} />
     </div>
-    <label className="check-field"><input type="checkbox" name="is_active" defaultChecked={entry ? Boolean(entry.is_active) : true} /> Tampilkan di katalog</label>
   </>;
 }
 
@@ -178,26 +201,24 @@ function ProjectFields({ entry }) {
       <Input field="client_name" label="Nama klien (jika diizinkan)" entry={entry} />
       <Input field="completion_date" label="Tanggal selesai" entry={entry} type="date" />
     </div>
-    <label className="check-field"><input type="checkbox" name="is_published" defaultChecked={Boolean(entry?.is_published)} /> Publikasikan di galeri</label>
   </>;
 }
 
 export async function ContentEdit({ section, entry }) {
   const singular = contentSingular[section];
-  const groups = section === "produk" ? await categories() : [];
+  const sideControls = <>
+    {entry?.image_url && <Photo source={entry.image_url} alt="Foto saat ini" className="edit-preview" sizes="(max-width: 1050px) 100vw, 320px" />}
+    <label>{entry?.image_url ? "Ganti foto" : "Unggah foto"}<input name="image" type="file" accept="image/png,image/jpeg" /><span>JPEG atau PNG, maksimum 2 MB.</span></label>
+    {section === "produk" && <label className="check-field"><input type="checkbox" name="is_active" defaultChecked={entry ? Boolean(entry.is_active) : true} /> Tampilkan di katalog</label>}
+    {section === "portofolio" && <label className="check-field"><input type="checkbox" name="is_published" defaultChecked={Boolean(entry?.is_published)} /> Publikasikan di galeri</label>}
+  </>;
   return <>
     <Link className="text-link breadcrumb" href={"/admin/" + section}>Kembali ke {contentLabels[section].toLowerCase()}</Link>
     <div className="admin-heading"><h1>{entry ? "Edit " : "Tambah "}{singular}</h1></div>
-    <section className="panel edit-panel">
-      {section === "produk" && !groups.length && <p className="notice">Buat <Link className="text-link" href="/admin/kategori/baru">kategori</Link> sebelum menyimpan produk.</p>}
-      <AdminForm className="form-panel" action={saveContent.bind(null, section, entry?.id ?? null)} submit="Simpan perubahan">
-        {section === "produk" && <ProductFields entry={entry} groups={groups} />}
-        {section === "kategori" && <Input field="name" label="Nama kategori" entry={entry} required />}
+    <section className="panel edit-panel edit-panel-split">
+      <AdminForm className="form-panel edit-form-contents" action={saveContent.bind(null, section, entry?.id ?? null)} side={sideControls} submit="Simpan perubahan">
+        {section === "produk" && <ProductFields entry={entry} />}
         {section === "portofolio" && <ProjectFields entry={entry} />}
-        {section !== "kategori" && <>
-          {entry?.image_url && <Photo source={entry.image_url} alt="Foto saat ini" className="edit-preview" sizes="190px" />}
-          <label>{entry?.image_url ? "Ganti foto" : "Unggah foto"}<input name="image" type="file" accept="image/png,image/jpeg" /><span>JPEG atau PNG, maksimum 2 MB.</span></label>
-        </>}
       </AdminForm>
       {entry && (section !== "produk" || Boolean(entry.is_active)) && <AdminForm className="remove-form" action={removeContent.bind(null, section, entry.id)} submit={section === "produk" ? "Nonaktifkan produk" : "Hapus " + singular}
         confirmText={section === "produk" ? "Nonaktifkan produk ini dari katalog?" : "Hapus " + singular + " ini?"} />}

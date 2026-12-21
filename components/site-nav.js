@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
-import { MapPin, Menu, ShoppingBag, X } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { MapPin, Menu, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useCart } from "./cart";
+import { MiniCart } from "./mini-cart";
 
 const links = [["Beranda", "/"], ["Katalog", "/katalog"], ["Portofolio", "/portofolio"], ["Profil bengkel", "/profil"]];
 
@@ -15,14 +15,11 @@ export function Brand({ name = "GRATING SEJAHTERA" }) {
   </Link>;
 }
 
-export function SiteNav({ name, categories }) {
+export function SiteNav({ name, products = [] }) {
   const pathname = usePathname();
-  const category = useSearchParams().get("kategori") || "";
   const [open, setOpen] = useState(false);
   const menuButton = useRef(null);
   const mainMenu = useRef(null);
-  const { items } = useCart();
-  const inCatalog = pathname === "/katalog" || pathname.startsWith("/katalog/");
   const close = () => setOpen(false);
   useEffect(() => {
     if (open) mainMenu.current?.querySelector("a")?.focus();
@@ -48,20 +45,11 @@ export function SiteNav({ name, categories }) {
         })}
       </nav>
       <div className="header-actions">
-        <Link href="/keranjang" className="cart-link" aria-label={"Keranjang, " + items.length + " jenis item"} onClick={close}>
-          <ShoppingBag size={19} /><span className="cart-label">Keranjang</span><span className="cart-count">{items.length}</span>
-        </Link>
+        <MiniCart products={products} onNavigate={close} />
         <button ref={menuButton} type="button" className="menu-button" aria-controls="site-main-menu" aria-expanded={open} aria-label={open ? "Tutup menu" : "Buka menu"} onClick={() => setOpen(!open)}>
           {open ? <X size={22} /> : <Menu size={22} />}
         </button>
       </div>
     </div>
-    {(pathname === "/" || inCatalog) && categories.length > 0 && <div className="site-categories">
-      <nav className="frame" aria-label="Kategori produk">
-        <Link href="/katalog" onClick={close} aria-current={pathname === "/katalog" && !category ? "page" : undefined}>Semua produk</Link>
-        {categories.map(({ id, name: label }) => <Link key={id} href={"/katalog?kategori=" + id} onClick={close}
-          aria-current={pathname === "/katalog" && category === String(id) ? "page" : undefined}>{label}</Link>)}
-      </nav>
-    </div>}
   </header>;
 }

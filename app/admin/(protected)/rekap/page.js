@@ -1,4 +1,5 @@
 import { requireAdmin } from "@/lib/auth";
+import { CustomSelect } from "@/components/custom-select";
 import { money } from "@/lib/format";
 import { monthlyReport, reportPeriod } from "@/lib/monthly-report";
 import styles from "./report.module.css";
@@ -21,12 +22,7 @@ export default async function MonthlyReportPage({ searchParams }) {
     <div className="admin-heading">
       <h1>Rekap bulanan</h1>
       <form key={period} className={styles.filters} method="get">
-        <label>Bulan
-          <select name="bulan" defaultValue={month}>
-            <option value="0">Semua bulan</option>
-            {months.map((name, i) => <option key={name} value={i + 1}>{name}</option>)}
-          </select>
-        </label>
+        <CustomSelect label="Bulan" name="bulan" defaultValue={month} className="report-month-select" options={[["0", "Semua bulan"], ...months.map((name, i) => [String(i + 1), name])]} />
         <label>Tahun
           <input name="tahun" type="number" min="1970" max={currentYear} required defaultValue={year} />
         </label>
