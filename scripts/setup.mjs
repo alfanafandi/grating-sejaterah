@@ -121,6 +121,35 @@ try {
       if (error.code !== "ER_DUP_FIELDNAME") throw error;
     }
   }
+  const [[categoryTypeCol]] = await connection.execute(
+    "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'categories' AND COLUMN_NAME = 'type'",
+    [databaseName],
+  );
+  if (!categoryTypeCol) {
+    await connection.query("ALTER TABLE categories ADD COLUMN type ENUM('PRODUK','JASA') NOT NULL DEFAULT 'PRODUK' AFTER name");
+  }
+  const [[legacyNameIndex]] = await connection.execute(
+    "SELECT INDEX_NAME FROM INFORMATION_SCHEMA.STATISTICS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'categories' AND INDEX_NAME = 'name' AND NON_UNIQUE = 0 LIMIT 1",
+    [databaseName],
+  );
+  const [[typedNameIndex]] = await connection.execute(
+    "SELECT INDEX_NAME FROM INFORMATION_SCHEMA.STATISTICS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'categories' AND INDEX_NAME = 'categories_name_type_unique' LIMIT 1",
+    [databaseName],
+  );
+  if (legacyNameIndex) {
+    await connection.query("ALTER TABLE categories DROP INDEX name");
+  }
+  if (!typedNameIndex) {
+    await connection.query("ALTER TABLE categories ADD UNIQUE KEY categories_name_type_unique (name, type)");
+  }
+  if (!categoryTypeCol) {
+    await connection.query(`
+      UPDATE categories c
+      SET c.type = 'JASA'
+      WHERE EXISTS (SELECT 1 FROM products p WHERE p.category_id = c.id AND p.type = 'JASA')
+        AND NOT EXISTS (SELECT 1 FROM products p WHERE p.category_id = c.id AND p.type = 'PRODUK')
+    `);
+  }
   if (demo) {
     const drainageProject = [
       "Pemasangan grating pada saluran drainase",
@@ -147,11 +176,12 @@ try {
         ];
         const categoryIds = new Map();
         for (const [category, name, type, surface, description, dimensions, bearing, pitch, finishing, unit, priceType, price, stock, image] of samples) {
-          let categoryId = categoryIds.get(category);
+          const key = `${type}:${category}`;
+          let categoryId = categoryIds.get(key);
           if (!categoryId) {
-            const [row] = await connection.execute("INSERT INTO categories (name) VALUES (?)", [category]);
+            const [row] = await connection.execute("INSERT INTO categories (name, type) VALUES (?, ?)", [category, type]);
             categoryId = row.insertId;
-            categoryIds.set(category, categoryId);
+            categoryIds.set(key, categoryId);
           }
           await connection.execute(
             "INSERT INTO products (category_id, name, type, surface, description, dimensions, bearing_bar, pitch, finishing, unit, price_type, base_price, stock_status, image_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",

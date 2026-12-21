@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ImageOff, Search, ShoppingBag } from "lucide-react";
+import { ArrowRight, ImageOff, Search, ShoppingBag } from "lucide-react";
 import { useState } from "react";
-import { isIllustratedProductPhoto, price, productPhotoAlt, stockLabels, surfaceLabels } from "@/lib/format";
+import { price, productPhotoAlt, stockLabels, surfaceLabels } from "@/lib/format";
 import { useCart } from "./cart";
+import { CustomSelect } from "./custom-select";
+import { QuantityStepper } from "./quantity-stepper";
 
 const photoWidths = {
   "/images/catalog-grating.webp": 720,
@@ -38,92 +40,194 @@ export function Photo({ source, alt, className = "", priority = false, sizes = c
 export function ProductCard({ product }) {
   const href = "/katalog/" + product.id;
   return <article className="product-card catalog-card">
-    <div className="product-image"><Photo source={product.image_url} alt={productPhotoAlt(product)} /></div>
+    <div className="product-image">
+      <Photo source={product.image_url} alt={productPhotoAlt(product)} />
+    </div>
     <div className="product-info">
       <h3><Link className="product-link" href={href}>{product.name}</Link></h3>
-      {isIllustratedProductPhoto(product.image_url) && <p className="demo-note">Ilustrasi produk.</p>}
       <dl className="catalog-facts">
-        <div><dt>Kategori</dt><dd>{product.category}</dd></div>
         {product.surface && <div><dt>Permukaan</dt><dd>{surfaceLabels[product.surface]}</dd></div>}
         {product.dimensions && <div><dt>Dimensi</dt><dd>{product.dimensions}</dd></div>}
         {product.finishing && <div><dt>Finishing</dt><dd>{product.finishing}</dd></div>}
       </dl>
-      <div className="product-meta"><strong className="product-price">{price(product)}</strong><span className={"stock " + product.stock_status.toLowerCase()}>{stockLabels[product.stock_status]}</span></div>
+      <div className="product-meta">
+        <div className="catalog-price-stack">
+          <strong className="product-price">{price(product)}</strong>
+          <span className="catalog-stock-text">{stockLabels[product.stock_status]}</span>
+        </div>
+        <span className="catalog-card-cta" aria-hidden="true">Detail <ArrowRight size={15} /></span>
+      </div>
     </div>
   </article>;
 }
 
-export function Catalog({ entries, categories }) {
+export function Catalog({ entries, categories, header = null, footer = null }) {
   const params = useSearchParams();
-  const selected = params.get("kategori");
-  const category = categories.some(({ id }) => String(id) === selected) ? selected : "";
+  const selectedType = (params.get("jenis") || "").toUpperCase();
+  const selectedCategory = params.get("kategori");
+  const type = selectedType === "PRODUK" || selectedType === "JASA" ? selectedType : "";
+  const category = !type && categories.some(({ id }) => String(id) === selectedCategory) ? selectedCategory : "";
   const [query, setQuery] = useState("");
   const [surface, setSurface] = useState("");
   const term = query.trim().toLocaleLowerCase("id");
   const results = entries.filter((item) =>
-    (!category || String(item.category_id) === category) && (!surface || item.surface === surface) &&
-    [item.name, item.category, item.description, item.dimensions, item.finishing, surfaceLabels[item.surface]].join(" ").toLocaleLowerCase("id").includes(term)
+    (!type || item.type === type) && (!category || String(item.category_id) === category) && (!surface || item.surface === surface) &&
+    [item.name, item.type === "JASA" ? "jasa" : "produk", item.category, item.description, item.dimensions, item.finishing, surfaceLabels[item.surface]].join(" ").toLocaleLowerCase("id").includes(term)
   );
-  const featured = results.filter(isGalvanizedGrating);
-  const other = results.filter((item) => !isGalvanizedGrating(item));
-  function setCategory(value) {
+  const productItems = results.filter((item) => item.type !== "JASA");
+  const serviceItems = results.filter((item) => item.type === "JASA");
+  function setType(value) {
     const next = new URL(window.location.href);
-    if (value) next.searchParams.set("kategori", value);
-    else next.searchParams.delete("kategori");
+    next.searchParams.delete("kategori");
+    if (value) next.searchParams.set("jenis", value.toLowerCase());
+    else next.searchParams.delete("jenis");
     window.history.replaceState(null, "", next);
+    if (value === "JASA") setSurface("");
   }
-  const reset = () => { setQuery(""); setCategory(""); setSurface(""); };
+  const reset = () => { setQuery(""); setType(""); setSurface(""); };
 
   return <>
-    <div className="catalog-toolbar" id="filter-produk">
-      <div className="filters">
-        <label className="search-field"><Search size={19} /><span className="sr-only">Cari produk</span><input type="search" placeholder="Cari produk atau spesifikasi" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
-        <label>Kategori<select value={category} onChange={(event) => setCategory(event.target.value)}>
-          <option value="">Semua kategori</option>
-          {categories.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
-        </select></label>
-        <label>Permukaan<select value={surface} onChange={(event) => setSurface(event.target.value)}>
-          <option value="">Semua tipe</option>
-          {Object.entries(surfaceLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select></label>
+    <section className="portfolio-intro catalog-intro">
+      <div className="frame">
+        {header}
+        <div className="catalog-toolbar" id="filter-produk">
+          <div className="filters">
+            <label className="search-field"><Search size={18} aria-hidden="true" /><span className="sr-only">Cari produk atau jasa</span><input type="search" placeholder="Cari produk, jasa, atau spesifikasi" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
+            <CustomSelect label="Kategori" hideLabel value={type} onChange={setType} options={[["", "Kategori"], ["PRODUK", "Produk"], ["JASA", "Jasa"]]} />
+            <CustomSelect label="Tipe permukaan" hideLabel value={surface} onChange={setSurface} disabled={type === "JASA"} options={[["", "Tipe"], ...Object.entries(surfaceLabels)]} />
+          </div>
+        </div>
       </div>
-      <div className="catalog-results">
-        <p className="result-count" aria-live="polite">{results.length} hasil katalog</p>
-        {(query || category || surface) && <button className="text-link" type="button" onClick={reset}>Hapus filter</button>}
-      </div>
-    </div>
-    {featured.length > 0 && <section className="catalog-section" aria-labelledby="featured-grating">
-      <h2 id="featured-grating">Steel Grating Galvanis</h2>
-      <div className="product-grid">{featured.map((entry) => <ProductCard key={entry.id} product={entry} />)}</div>
-    </section>}
-    {other.length > 0 && <section className="catalog-section" aria-labelledby="other-catalog-items">
-      <h2 id="other-catalog-items">Produk dan jasa lainnya</h2>
-      <div className="product-grid">{other.map((entry) => <ProductCard key={entry.id} product={entry} />)}</div>
-    </section>}
-    {!results.length &&
-      <div className="panel empty"><h2>Produk belum ditemukan</h2><p>Coba kata kunci lain atau hapus pilihan filter.</p><button className="button secondary" onClick={reset}>Atur ulang filter</button></div>}
+    </section>
+    <section className="frame catalog-page">
+      {(query || type || category || surface) && <div className="catalog-results">
+        <button className="text-link" type="button" onClick={reset}>Hapus filter</button>
+      </div>}
+      {productItems.length > 0 && <section className="catalog-section" aria-labelledby="catalog-products">
+        <h2 id="catalog-products">Produk <span className="section-count">{productItems.length} item</span></h2>
+        <div className="product-grid">{productItems.map((entry) => <ProductCard key={entry.id} product={entry} />)}</div>
+      </section>}
+      {serviceItems.length > 0 && <section className="catalog-section" aria-labelledby="catalog-services">
+        <h2 id="catalog-services">Jasa <span className="section-count">{serviceItems.length} item</span></h2>
+        <div className="product-grid">{serviceItems.map((entry) => <ProductCard key={entry.id} product={entry} />)}</div>
+      </section>}
+      {!results.length &&
+        <div className="panel empty"><h2>Item belum ditemukan</h2><p>Coba kata kunci lain atau hapus pilihan filter.</p><button className="button secondary" onClick={reset}>Atur ulang filter</button></div>}
+      {footer}
+    </section>
   </>;
 }
 
-function isGalvanizedGrating({ name, category, finishing, surface }) {
-  const label = `${name} ${category}`;
-  return (surface || /\bgrating\b/i.test(label)) && /galvani[sz]/i.test(`${label} ${finishing ?? ""}`);
+function triggerCartBump(target) {
+  target.classList.remove("is-bumping");
+  void target.offsetWidth;
+  target.classList.add("is-bumping");
+  window.clearTimeout(target._bumpTimer);
+  target._bumpTimer = window.setTimeout(() => target.classList.remove("is-bumping"), 680);
+}
+
+function flyToCart(originElement, imageUrl) {
+  const target = document.querySelector("[data-cart-target]");
+  if (!target) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    triggerCartBump(target);
+    return;
+  }
+
+  const startRect = originElement.getBoundingClientRect();
+  const iconRect = (target.querySelector("svg") || target).getBoundingClientRect();
+
+  const size = 44;
+  const startX = startRect.left + startRect.width / 2 - size / 2;
+  const startY = startRect.top + startRect.height / 2 - size / 2;
+  const endX = iconRect.left + iconRect.width / 2 - size / 2;
+  const endY = iconRect.top + iconRect.height / 2 - size / 2;
+
+  const dx = endX - startX;
+  const dy = endY - startY;
+  const distance = Math.hypot(dx, dy);
+  const arcLift = Math.min(160, Math.max(58, distance * 0.26));
+  const controlX = dx * 0.45 + (dx >= 0 ? -24 : 24);
+  const controlY = Math.min(0, dy) - arcLift;
+  const tiltSign = dx >= 0 ? 1 : -1;
+
+  const flyer = imageUrl ? document.createElement("img") : document.createElement("span");
+  flyer.className = "fly-to-cart";
+  flyer.setAttribute("aria-hidden", "true");
+  if (imageUrl) flyer.src = imageUrl;
+  else flyer.textContent = "+1";
+  Object.assign(flyer.style, {
+    left: `${startX}px`,
+    top: `${startY}px`,
+    width: `${size}px`,
+    height: `${size}px`,
+    borderRadius: "50%",
+    fontSize: "0.8125rem",
+    fontWeight: "700",
+    willChange: "transform, opacity",
+  });
+  document.body.appendChild(flyer);
+
+  originElement.animate([
+    { transform: "scale(1)" },
+    { transform: "scale(0.95)", offset: 0.35 },
+    { transform: "scale(1)" },
+  ], { duration: 240, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+
+  const steps = 28;
+  const keyframes = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const easedT = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    const inv = 1 - easedT;
+    const x = 2 * inv * easedT * controlX + easedT * easedT * dx;
+    const y = 2 * inv * easedT * controlY + easedT * easedT * dy;
+    const scale = t < 0.16
+      ? 0.52 + (t / 0.16) * 0.62
+      : 1.14 - Math.pow((t - 0.16) / 0.84, 1.25) * 0.9;
+    const rotate = Math.sin(easedT * Math.PI) * 18 * tiltSign;
+    const opacity = t < 0.1
+      ? t / 0.1
+      : t > 0.82
+        ? Math.max(0, 1 - (t - 0.82) / 0.18)
+        : 1;
+    keyframes.push({
+      offset: t,
+      transform: `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${scale.toFixed(3)}) rotate(${rotate.toFixed(1)}deg)`,
+      opacity: Number(opacity.toFixed(3)),
+    });
+  }
+
+  const duration = Math.min(760, Math.max(540, distance * 0.68));
+  const animation = flyer.animate(keyframes, {
+    duration,
+    easing: "linear",
+    fill: "forwards",
+  });
+
+  window.setTimeout(() => triggerCartBump(target), Math.round(duration * 0.84));
+  animation.onfinish = () => flyer.remove();
+  animation.oncancel = () => flyer.remove();
 }
 
 export function AddToCart({ product }) {
   const { add, ready } = useCart();
   const [quantity, setQuantity] = useState(1);
-  const [added, setAdded] = useState(false);
+
   if (product.stock_status === "HABIS") return <p className="notice">Produk ini sedang habis.</p>;
-  return <>
-    <form className="add-form" onSubmit={(event) => {
-      event.preventDefault();
-      add(product.id, Number(quantity));
-      setAdded(true);
-    }}>
-      <label>Jumlah<input type="number" min="1" max="99999" required disabled={!ready} value={quantity} onChange={(event) => { setQuantity(event.target.value); setAdded(false); }} /></label>
-      <button className="button primary" disabled={!ready}><ShoppingBag size={18} /> Tambah ke keranjang</button>
-    </form>
-    {added && <p className="notice" role="status">Item ditambahkan. <Link className="text-link" href="/keranjang">Lihat keranjang</Link></p>}
-  </>;
+  return <form className="add-form" onSubmit={(event) => {
+    event.preventDefault();
+    const button = event.currentTarget.querySelector("button[type='submit'], button:not([type])");
+    if (button) flyToCart(button, product.image_url);
+    add(product.id, Number(quantity));
+  }}>
+    <QuantityStepper
+      value={quantity}
+      name={product.name}
+      disabled={!ready}
+      className="qty-stepper-lg"
+      onChange={setQuantity}
+    />
+    <button className="button primary" disabled={!ready}><ShoppingBag size={18} /> Tambah ke keranjang</button>
+  </form>;
 }

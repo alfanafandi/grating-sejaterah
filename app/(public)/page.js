@@ -27,6 +27,7 @@ export default async function Home() {
   const address = company?.address && company.address !== "Sidoarjo, Jawa Timur" ? company.address : "Jalan Ir Juanda, No. 22, utara Balai Desa Damarsi, Buduran, Sidoarjo.";
   const applications = [];
   for (const entry of entries) {
+    if (entry.type === "JASA") continue;
     if (applications.some((item) => item.category_id === entry.category_id)) continue;
     applications.push(entry);
     if (applications.length === 3) break;

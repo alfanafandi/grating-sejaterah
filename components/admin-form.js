@@ -2,9 +2,16 @@
 
 import { startTransition, useActionState, useState } from "react";
 
-export function AdminForm({ action, children, submit, className = "", confirmText }) {
+export function AdminForm({ action, children, side, submit, className = "", confirmText }) {
   const [state, formAction, pending] = useActionState(action, {});
   const [uploadError, setUploadError] = useState("");
+  const feedback = <>
+    {(uploadError || state?.error) && <p className="form-error" role="alert">{uploadError || state.error}</p>}
+    {!uploadError && state?.message && <p className="notice" role="status">{state.message}</p>}
+    <button className={"button " + (confirmText ? "secondary" : "primary")} disabled={pending}>
+      {pending ? "Memproses…" : submit}
+    </button>
+  </>;
   return <form action={formAction} className={className} onSubmit={(event) => {
     event.preventDefault();
     if (pending || (confirmText && !window.confirm(confirmText))) return;
@@ -16,11 +23,12 @@ export function AdminForm({ action, children, submit, className = "", confirmTex
     setUploadError("");
     startTransition(() => formAction(data));
   }}>
-    {children}
-    {(uploadError || state?.error) && <p className="form-error" role="alert">{uploadError || state.error}</p>}
-    {!uploadError && state?.message && <p className="notice" role="status">{state.message}</p>}
-    <button className={"button " + (confirmText ? "secondary" : "primary")} disabled={pending}>
-      {pending ? "Memproses…" : submit}
-    </button>
+    {side ? <>
+      <div className="edit-form-main">{children}</div>
+      <aside className="edit-form-media">{side}{feedback}</aside>
+    </> : <>
+      {children}
+      {feedback}
+    </>}
   </form>;
 }

@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { Check, MessageCircle, ShoppingBag, Trash2 } from "lucide-react";
+import { ArrowRight, Check, MessageCircle, ShoppingBag, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { money, normalizeEmail, normalizeWhatsappNumber, price } from "@/lib/format";
 import { useCart } from "./cart";
 import { Photo } from "./catalog";
+import { QuantityStepper } from "./quantity-stepper";
 
 function fixedSubtotal(entries) {
   let cents = 0n;
@@ -29,8 +30,13 @@ function Summary({ entries, children }) {
 }
 
 function EmptyCart() {
-  return <div className="panel empty"><ShoppingBag aria-hidden="true" /><h2>Keranjang masih kosong</h2>
-    <p>Pilih produk dari katalog untuk meminta penawaran.</p><Link className="button primary" href="/katalog">Lihat katalog</Link></div>;
+  return <div className="cart-empty">
+    <div className="cart-empty-lead">
+      <ShoppingBag size={24} strokeWidth={1.75} aria-hidden="true" />
+      <h2>Belum ada item di keranjang</h2>
+    </div>
+    <Link className="button primary" href="/katalog">Lihat katalog <ArrowRight size={17} aria-hidden="true" /></Link>
+  </div>;
 }
 
 function useEntries(products) {
@@ -40,41 +46,43 @@ function useEntries(products) {
   return { ...cart, entries, blocked };
 }
 
-function CartQuantity({ quantity, name, onChange }) {
-  const [draft, setDraft] = useState(String(quantity));
-  return <label>Jumlah<input type="number" min="1" max="99999" required value={draft} aria-label={"Jumlah " + name}
-    onChange={(event) => {
-      const input = event.target;
-      setDraft(input.value);
-      if (input.validity.valid) onChange(input.valueAsNumber);
-    }}
-    onBlur={() => setDraft(String(quantity))} /></label>;
-}
-
 export function CartPage({ products }) {
   const { entries, ready, blocked, remove, update } = useEntries(products);
   if (!ready) return <p className="notice">Memuat keranjang…</p>;
   if (!entries.length) return <EmptyCart />;
 
-  return <div className="quote-grid">
-    <section className="panel cart-items" aria-label="Isi keranjang">
-      {entries.map(({ productId, product, quantity, notes }) => <article className="cart-item" key={productId}>
-        <Photo className="cart-photo" source={product?.image_url} alt={product?.name || ""} sizes="100px" />
-        <div className="cart-item-main">
-          <h2>{product ? <Link href={"/katalog/" + product.id}>{product.name}</Link> : "Produk tidak tersedia"}</h2>
-          <p>{product ? price(product) : "Keluarkan item untuk melanjutkan."}</p>
-          {product?.stock_status === "HABIS" && <p className="form-error">Produk ini sedang habis.</p>}
-          <label>Catatan item <textarea placeholder="Opsional" rows={2} maxLength={250} value={notes} onChange={(event) => update(productId, { notes: event.target.value })} /></label>
-        </div>
-        <div className="cart-item-actions">
-          <CartQuantity quantity={quantity} name={product?.name || "produk"} onChange={(next) => update(productId, { quantity: next })} />
-          <button className="icon-button" aria-label={"Hapus " + (product?.name || "produk")} onClick={() => remove(productId)}><Trash2 size={18} /></button>
-        </div>
-      </article>)}
+  return <div className="quote-grid cart-layout">
+    <section className="cart-item-list" aria-label="Isi keranjang">
+      <div className="cart-list-head">
+        <h2>Daftar item <span className="section-count">{entries.length} item</span></h2>
+      </div>
+      {entries.map(({ productId, product, quantity, notes }) => {
+        const isService = product?.type === "JASA";
+        return <article className="cart-card" key={productId}>
+          <div className="cart-card-body">
+            <Photo className="cart-photo" source={product?.image_url} alt={product?.name || ""} sizes="(max-width: 500px) 64px, 80px" />
+            <div className="cart-item-main">
+              {product && <span className="cart-item-kicker">{isService ? "Jasa" : "Produk"}</span>}
+              <h3>{product ? <Link href={"/katalog/" + product.id}>{product.name}</Link> : "Produk tidak tersedia"}</h3>
+              <p className="cart-item-price">{product ? price(product) : "Keluarkan item untuk melanjutkan."}</p>
+              {product?.stock_status === "HABIS" && <p className="form-error">Produk ini sedang habis.</p>}
+            </div>
+            <div className="cart-item-actions">
+              <QuantityStepper value={quantity} name={product?.name || "produk"} onChange={(next) => update(productId, { quantity: next })} />
+              <button type="button" className="cart-remove-btn" aria-label={"Hapus " + (product?.name || "produk")} onClick={() => remove(productId)}>
+                <Trash2 size={16} aria-hidden="true" /> <span>Hapus</span>
+              </button>
+            </div>
+          </div>
+          <label className="cart-note-field">
+            <span className="sr-only">Catatan item</span>
+            <input type="text" placeholder="Catatan opsional — ukuran custom, finishing, atau kebutuhan pengerjaan" maxLength={250} value={notes} onChange={(event) => update(productId, { notes: event.target.value })} />
+          </label>
+        </article>;
+      })}
     </section>
     <Summary entries={entries}>
-      {blocked ? <p className="form-error">Hapus item yang sudah tidak tersedia.</p> : <Link href="/checkout" className="button primary full">Lanjut ke penawaran</Link>}
-      <Link href="/katalog" className="text-link">Lanjut lihat katalog</Link>
+      {blocked ? <p className="form-error">Hapus item yang sudah tidak tersedia.</p> : <Link href="/checkout" className="button primary full">Lanjut ke penawaran <ArrowRight size={17} /></Link>}
     </Summary>
   </div>;
 }
