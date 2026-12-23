@@ -6,7 +6,7 @@ import { CustomSelect } from "./custom-select";
 import { PaymentStatusBadge } from "./order-progress";
 import { Photo } from "./catalog";
 import { RichTextEditor } from "./rich-text-editor";
-import { defaultAboutText, parseAdvantages } from "@/lib/about-defaults";
+import { defaultAboutText } from "@/lib/about-defaults";
 import { normalizeToEditorHtml } from "@/lib/rich-text";
 import { products, profile, projects } from "@/lib/catalog";
 import { one } from "@/lib/db.mjs";
@@ -228,8 +228,6 @@ export async function ContentEdit({ section, entry }) {
 
 export function ProfileEdit({ entry }) {
   const initialAboutHtml = normalizeToEditorHtml(entry?.about_content?.trim() || defaultAboutText);
-  const advantages = parseAdvantages(entry?.why_choose || "");
-  const points = Array.from({ length: 5 }, (_, index) => advantages[index] || { title: "", description: "" });
 
   return <>
     <div className="admin-heading"><h1>Profil usaha</h1></div>
@@ -242,23 +240,6 @@ export function ProfileEdit({ entry }) {
           <span id="about-editor-label" className="admin-group-title">Tentang Kami (halaman profil)</span>
           <RichTextEditor name="about_content" initialValue={initialAboutHtml} labelId="about-editor-label" />
         </div>
-
-        <fieldset className="admin-group">
-          <legend className="admin-group-title">Mengapa Memilih Steel Grating Kami?</legend>
-          {points.map((point, index) => (
-            <div key={index} className="admin-subcard">
-              <strong className="admin-subcard-title">Poin {index + 1}</strong>
-              <label>
-                Judul poin
-                <input name={`why_title_${index}`} type="text" defaultValue={point.title} maxLength={120} />
-              </label>
-              <label>
-                Deskripsi
-                <textarea name={`why_desc_${index}`} rows={2} defaultValue={point.description} maxLength={600} />
-              </label>
-            </div>
-          ))}
-        </fieldset>
 
         <Input field="address" label="Alamat workshop" entry={entry} max={255} required />
         <div className="field-grid">

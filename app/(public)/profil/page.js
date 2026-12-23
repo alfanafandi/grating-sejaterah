@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { Photo } from "@/components/catalog";
-import { WhyChooseGrating } from "@/components/why-choose-grating";
 import { defaultAboutText } from "@/lib/about-defaults";
 import { profile } from "@/lib/catalog";
 import { normalizeToEditorHtml } from "@/lib/rich-text";
@@ -70,8 +69,6 @@ export default async function Profile() {
           </div>
         </aside>
       </div>
-
-      <WhyChooseGrating className="about-why" rawText={company?.why_choose || ""} />
     </section>
   );
 }
