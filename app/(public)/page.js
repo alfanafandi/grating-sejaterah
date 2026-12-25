@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Factory, Layers, Scissors, ShieldCheck, Wrench } from "lucide-react";
+import { ExternalLink, Factory, Layers, MapPin, Scissors, ShieldCheck, Wrench } from "lucide-react";
 import { Photo } from "@/components/catalog";
 import { PortfolioCarousel } from "@/components/portfolio-showcase";
 import { consultation, products, profile, projects } from "@/lib/catalog";
@@ -128,6 +128,33 @@ export default async function Home() {
         <p>Diskusikan dimensi, ketebalan, finishing galvanis, dan pengiriman langsung dengan tim kami melalui WhatsApp.</p>
         {wa ? <a href={wa} target="_blank" rel="noreferrer" className="button primary">Konsultasi via WhatsApp</a> :
           <Link href="/kontak" className="button primary">Lihat kontak bengkel</Link>}
+      </div>
+    </section>
+
+    <section className="home-map" id="lokasi-workshop" aria-labelledby="lokasi-workshop-heading">
+      <div className="frame home-map-grid">
+        <div className="home-map-copy">
+          <p className="eyebrow"><MapPin size={15} aria-hidden="true" style={{ display: "inline", verticalAlign: "-2px", marginRight: 5 }} />Workshop Grating Sejahterah</p>
+          <h2 id="lokasi-workshop-heading">Kunjungi Workshop Kami</h2>
+          <p>Ingin melihat lokasi workshop atau berkunjung langsung? Temukan lokasi Workshop Grating Sejahterah melalui peta berikut.</p>
+          <a
+            href="https://www.google.com/maps/place/Workshop+Grating+Sejahterah/data=!4m2!3m1!1s0x2dd7e56753b76611:0xb5d25b7aae11e8fc?hl=en"
+            target="_blank"
+            rel="noreferrer"
+            className="button primary"
+          >
+            <ExternalLink size={17} aria-hidden="true" /> Lihat Petunjuk Arah
+          </a>
+        </div>
+        <div className="home-map-frame">
+          <iframe
+            title="Peta lokasi Workshop Grating Sejahterah"
+            src="https://maps.google.com/maps?cid=13101634848438741244&hl=id&output=embed"
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+            allowFullScreen
+          />
+        </div>
       </div>
     </section>
   </>;
