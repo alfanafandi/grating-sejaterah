@@ -4,6 +4,8 @@ import { useState } from "react";
 import { AlertTriangle, ArrowLeft, Check, Eye, Lock, Pencil, X } from "lucide-react";
 import { dateTime, money } from "@/lib/format";
 import { ORDER_STEPS, statusInfo, stepIndex } from "@/lib/order-status";
+import { AdminForm } from "./admin-form";
+import { settleRefund } from "@/lib/admin-actions";
 import { AdminInvoiceMenu } from "./admin-invoice-menu";
 import { AdminOrderControls } from "./admin-order-controls";
 import { AdminOrderPricing } from "./admin-order-pricing";
@@ -48,7 +50,7 @@ function CustomerAndItemsSummary({ entry }) {
             {item.spec_snapshot && <small>{item.spec_snapshot}</small>}
             {item.item_notes && <small>Catatan: {item.item_notes}</small>}
           </div>
-          <span className="order-summary-qty">{item.quantity} {item.unit_snapshot}</span>
+          <span className="order-summary-qty">{item.requested_quantity ?? item.quantity} {item.unit_snapshot}</span>
         </li>)}
       </ul>
     </div>
@@ -144,7 +146,7 @@ function StepReadOnlyDetail({ stepKey, entry, onBackToActive }) {
   </div>;
 }
 
-export function AdminOrderWorkspace({ entry, companyName, companyAddress, bankInfo }) {
+export function AdminOrderWorkspace({ entry }) {
   const [viewingStep, setViewingStep] = useState(null);
   const [editingPrice, setEditingPrice] = useState(false);
 
@@ -182,6 +184,19 @@ export function AdminOrderWorkspace({ entry, companyName, companyAddress, bankIn
               {latestEndEntry?.note && <p className="order-terminal-reason">Alasan: {latestEndEntry.note}</p>}
             </div>
           </div>
+        )}
+        {entry.status === "DIBATALKAN" && entry.payments.length > 0 && (
+          <section className="panel">
+            <h3>Penyelesaian dana</h3>
+            <p>Pembayaran diterima {money(entry.payments.reduce((sum, p) => sum + Number(p.amount), 0))}</p>
+            {entry.refund ? <p>Dikembalikan {money(entry.refund.amount)} · {dateTime(entry.refund.verified_at)} · {entry.refund.note}</p> :
+              <AdminForm action={settleRefund.bind(null, entry.id)} className="form-panel" submit="Catat penyelesaian"
+                confirmText="Nominal sudah benar dan pengembalian sudah diselesaikan? Catatan ini hanya dapat disimpan sekali.">
+                <p>Catat total yang sudah dikembalikan di luar situs. Isi 0 bila disepakati tanpa pengembalian. Tindakan ini tidak mengirim uang.</p>
+                <label>Nominal pengembalian (Rp)<input name="amount" required inputMode="decimal" /></label>
+                <label>Keterangan atau referensi bukti<textarea name="note" required maxLength={500} /></label>
+              </AdminForm>}
+          </section>
         )}
         <ol className="order-stepper" aria-label="Tahapan progres pesanan">
           {ORDER_STEPS.map((step, index) => {
@@ -291,19 +306,17 @@ export function AdminOrderWorkspace({ entry, companyName, companyAddress, bankIn
                     <SavedQuoteSummary entry={entry} />
                   </>
                 )}
-                {pricingSaved && (
+                {pricingSaved && !editingPrice && (
                   <AdminInvoiceMenu
                     entry={entry}
                     type="dp"
-                    companyName={companyName}
-                    companyAddress={companyAddress}
-                    bankInfo={bankInfo}
+                    key={entry.pricing_revision}
                   />
                 )}
               </div>
               <div className="focused-step-actions">
                 <h3>Verifikasi DP &amp; lanjutkan</h3>
-                <AdminOrderControls inquiryId={entry.id} currentStatus={entry.status} pricingSaved={pricingSaved} />
+                <AdminOrderControls inquiryId={entry.id} currentStatus={entry.status} pricingSaved={pricingSaved && !editingPrice} />
               </div>
             </div>
           )}
@@ -369,9 +382,7 @@ export function AdminOrderWorkspace({ entry, companyName, companyAddress, bankIn
                   <AdminInvoiceMenu
                     entry={entry}
                     type="pelunasan"
-                    companyName={companyName}
-                    companyAddress={companyAddress}
-                    bankInfo={bankInfo}
+                    key={entry.pricing_revision}
                   />
                 )}
               </div>

@@ -5,7 +5,8 @@ import { useSearchParams } from "next/navigation";
 import { ArrowRight, ImageOff, Search, ShoppingBag } from "lucide-react";
 import { useState } from "react";
 import { price, productPhotoAlt, stockLabels, surfaceLabels } from "@/lib/format";
-import { useCart } from "./cart";
+import { matchesCatalog } from "@/lib/catalog-search";
+import { CartNotice, useCart } from "./cart";
 import { CustomSelect } from "./custom-select";
 import { QuantityStepper } from "./quantity-stepper";
 
@@ -69,10 +70,9 @@ export function Catalog({ entries, categories, header = null, footer = null }) {
   const category = !type && categories.some(({ id }) => String(id) === selectedCategory) ? selectedCategory : "";
   const [query, setQuery] = useState("");
   const [surface, setSurface] = useState("");
-  const term = query.trim().toLocaleLowerCase("id");
   const results = entries.filter((item) =>
     (!type || item.type === type) && (!category || String(item.category_id) === category) && (!surface || item.surface === surface) &&
-    [item.name, item.type === "JASA" ? "jasa" : "produk", item.category, item.description, item.dimensions, item.finishing, surfaceLabels[item.surface]].join(" ").toLocaleLowerCase("id").includes(term)
+    matchesCatalog(item, query)
   );
   const productItems = results.filter((item) => item.type !== "JASA");
   const serviceItems = results.filter((item) => item.type === "JASA");
@@ -92,7 +92,7 @@ export function Catalog({ entries, categories, header = null, footer = null }) {
         {header}
         <div className="catalog-toolbar" id="filter-produk">
           <div className="filters">
-            <label className="search-field"><Search size={18} aria-hidden="true" /><span className="sr-only">Cari produk atau jasa</span><input type="search" placeholder="Cari produk, jasa, atau spesifikasi" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
+            <label className="search-field"><Search size={18} aria-hidden="true" /><span className="sr-only">Cari produk atau jasa</span><input type="search" placeholder="Cari nama atau ukuran" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
             <CustomSelect label="Kategori" hideLabel value={type} onChange={setType} options={[["", "Kategori"], ["PRODUK", "Produk"], ["JASA", "Jasa"]]} />
             <CustomSelect label="Tipe permukaan" hideLabel value={surface} onChange={setSurface} disabled={type === "JASA"} options={[["", "Tipe"], ...Object.entries(surfaceLabels)]} />
           </div>
@@ -211,23 +211,30 @@ function flyToCart(originElement, imageUrl) {
 }
 
 export function AddToCart({ product }) {
+  const [error, setError] = useState("");
   const { add, ready } = useCart();
   const [quantity, setQuantity] = useState(1);
 
   if (product.stock_status === "HABIS") return <p className="notice">Produk ini sedang habis.</p>;
-  return <form className="add-form" onSubmit={(event) => {
-    event.preventDefault();
-    const button = event.currentTarget.querySelector("button[type='submit'], button:not([type])");
-    if (button) flyToCart(button, product.image_url);
-    add(product.id, Number(quantity));
-  }}>
-    <QuantityStepper
-      value={quantity}
-      name={product.name}
-      disabled={!ready}
-      className="qty-stepper-lg"
-      onChange={setQuantity}
-    />
-    <button className="button primary" disabled={!ready}><ShoppingBag size={18} /> Tambah ke keranjang</button>
-  </form>;
+  return <>
+    <form className="add-form" onSubmit={(event) => {
+      event.preventDefault();
+      const problem = add(product.id, quantity);
+      setError(problem || "");
+      if (problem) return;
+      const button = event.currentTarget.querySelector("button[type='submit'], button:not([type])");
+      if (button) flyToCart(button, product.image_url);
+    }}>
+      <QuantityStepper
+        value={quantity}
+        name={product.name}
+        disabled={!ready}
+        className="qty-stepper-lg"
+        onChange={setQuantity}
+      />
+      <button className="button primary" disabled={!ready}><ShoppingBag size={18} /> Tambah ke keranjang</button>
+    </form>
+    {error && <p className="form-error" role="alert">{error} <Link href="/keranjang">Periksa keranjang</Link></p>}
+    <CartNotice />
+  </>;
 }

@@ -75,6 +75,7 @@ try {
     ["total_amount", "DECIMAL(15,2) NOT NULL DEFAULT 0"],
     ["dp_amount", "DECIMAL(15,2) NOT NULL DEFAULT 0"],
     ["remaining_amount", "DECIMAL(15,2) NOT NULL DEFAULT 0"],
+    ["pricing_revision", "INT UNSIGNED NOT NULL DEFAULT 0"],
     ["pricing_saved_at", "DATETIME NULL"],
     ["invoice_number", "VARCHAR(32) NULL UNIQUE"],
     ["invoice_issued_at", "DATETIME NULL"],
@@ -87,11 +88,24 @@ try {
     if (!col) await connection.query(`ALTER TABLE inquiries ADD COLUMN ${colName} ${colDef}`);
   }
   const [[specCol]] = await connection.execute(
-    "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'inquiry_items' AND COLUMN_NAME = 'spec_snapshot'",
+    "SELECT CHARACTER_MAXIMUM_LENGTH AS size FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'inquiry_items' AND COLUMN_NAME = 'spec_snapshot'",
     [databaseName],
   );
   if (!specCol) {
-    await connection.query("ALTER TABLE inquiry_items ADD COLUMN spec_snapshot VARCHAR(255) NOT NULL DEFAULT '' AFTER product_name_snapshot");
+    await connection.query("ALTER TABLE inquiry_items ADD COLUMN spec_snapshot VARCHAR(600) NOT NULL DEFAULT '' AFTER product_name_snapshot");
+  } else if (Number(specCol.size) < 600) {
+    await connection.query("ALTER TABLE inquiry_items MODIFY spec_snapshot VARCHAR(600) NOT NULL DEFAULT ''");
+  }
+  for (const [table, column, definition] of [
+    ["inquiry_items", "requested_quantity", "INT UNSIGNED NULL"],
+    ["inquiry_items", "requested_price", "DECIMAL(15,2) NULL"],
+    ["company_profiles", "opening_hours", "VARCHAR(80) NOT NULL DEFAULT '08.00–16.00'"],
+  ]) {
+    const [[found]] = await connection.execute(
+      "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COLUMN_NAME = ?",
+      [databaseName, table, column],
+    );
+    if (!found) await connection.query(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
   }
   await connection.query(
     "INSERT INTO inquiry_status_history (inquiry_id, from_status, to_status, actor_id, actor_name, note, created_at) " +

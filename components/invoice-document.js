@@ -130,6 +130,8 @@ export function InvoiceDocument({
               <td className="col-money">{plainMoney(additionalFee)}</td>
             </tr>
           )}
+        </tbody>
+        <tbody className="invoice-totals">
           <tr className="invoice-sum-row">
             <td colSpan={5} className="invoice-sum-label">TOTAL HARGA</td>
             <td className="invoice-sum-val">{plainMoney(totalAmount)}</td>
@@ -163,10 +165,7 @@ export function InvoiceDocument({
       {bankInfo ? (
         <p className="invoice-ref-bank-detail">{bankInfo}</p>
       ) : (
-        <div className="invoice-ref-bank-row">
-          <span className="invoice-bank-badge">BCA</span>
-          <strong className="invoice-bank-num">3251624532 &nbsp;a.n. Hanata</strong>
-        </div>
+        <p>Konfirmasikan rekening pembayaran langsung dengan bengkel.</p>
       )}
     </section>
 

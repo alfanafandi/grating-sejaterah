@@ -1,9 +1,10 @@
+import { business } from "@/lib/business";
 import Link from "next/link";
 import { ExternalLink, Factory, Layers, MapPin, Scissors, ShieldCheck, Wrench } from "lucide-react";
 import { Photo } from "@/components/catalog";
 import { PortfolioCarousel } from "@/components/portfolio-showcase";
 import { consultation, products, profile, projects } from "@/lib/catalog";
-import { isIllustratedProductPhoto, productPhotoAlt } from "@/lib/format";
+import { price, stockLabels, isIllustratedProductPhoto, productPhotoAlt } from "@/lib/format";
 
 export const metadata = {
   title: { absolute: "Steel Grating Galvanis & Fabrikasi Besi | GRATING SEJAHTERA" },
@@ -21,10 +22,11 @@ const services = [
 export default async function Home() {
   const [entries, company, gallery] = await Promise.all([products(), profile(), projects()]);
   const demo = process.env.DEMO_MODE === "1";
-  const waNumber = company?.whatsapp_number || "6289687214715";
-  const wa = consultation("", waNumber);
-  const waProduct = consultation("Steel Grating Galvanis", waNumber);
-  const address = company?.address && company.address !== "Sidoarjo, Jawa Timur" ? company.address : "Jalan Ir Juanda, No. 22, utara Balai Desa Damarsi, Buduran, Sidoarjo.";
+  const { address, name, hours, displayPhone, maps, embed } = business(company);
+  const wa = consultation("", company?.whatsapp_number);
+  const featured = entries.find(item => item.type === "PRODUK" && item.stock_status === "TERSEDIA")
+    || entries.find(item => item.type === "PRODUK");
+  const waProduct = consultation(featured?.name, company?.whatsapp_number);
   const applications = [];
   for (const entry of entries) {
     if (entry.type === "JASA") continue;
@@ -37,34 +39,33 @@ export default async function Home() {
     <section className="home-hero">
       <div className="frame home-hero-grid">
         <div className="home-hero-copy">
-          <p className="home-hero-brand">GRATING SEJAHTERA</p>
+          <p className="home-hero-brand">{name}</p>
           <h1>Steel Grating Galvanis</h1>
           <p className="home-hero-tagline">&ldquo;Precision in Every Grid, Strength in Every Structure.&rdquo;</p>
           <p>Panel steel grating galvanis untuk drainase, platform, dan tangga. Tersedia ukuran standar maupun ukuran custom sesuai kebutuhan proyek Anda.</p>
           <Link href="/katalog" className="button primary">Lihat katalog</Link>
         </div>
         <figure className="home-hero-photo">
-          <Photo source="/images/hero.webp" alt="Panel steel grating galvanis di bengkel GRATING SEJAHTERA" sizes="(max-width: 780px) calc(100vw - 32px), (max-width: 1050px) calc(57.5vw - 34.5px), min(759px, calc(57.5vw - 64.4px))" priority />
+          <Photo source="/images/hero.webp" alt={"Panel steel grating galvanis di bengkel " + name} sizes="(max-width: 780px) calc(100vw - 32px), (max-width: 1050px) calc(57.5vw - 34.5px), min(759px, calc(57.5vw - 64.4px))" priority />
           <figcaption>Panel steel grating galvanis</figcaption>
         </figure>
       </div>
     </section>
 
-    <section className="frame home-featured" id="produk-unggulan">
+    {featured && <section className="frame home-featured" id="produk-unggulan">
       <div className="home-featured-grid">
         <div className="home-featured-media">
-          <Photo source="/images/grating-workshop.webp" alt="Steel Grating Galvanis ukuran standar 90 cm x 6 meter" />
+          <Photo source={featured.image_url} alt={productPhotoAlt(featured)} />
         </div>
         <div className="home-featured-copy">
           <p className="eyebrow">Produk unggulan</p>
-          <h2>Steel Grating Galvanis</h2>
-          <p>Grating galvanis ukuran 90 cm x 6 meter, tersedia dengan ketebalan 3 mm dan 5 mm. Produk tersedia dalam stok dan dapat dibuat dengan ukuran khusus sesuai kebutuhan pelanggan.</p>
+          <h2>{featured.name}</h2>
+          <p>{featured.description}</p>
           <dl className="featured-specs">
-            <div><dt>Ukuran standar</dt><dd>90 cm x 6 meter</dd></div>
-            <div><dt>Ketebalan</dt><dd>3 mm dan 5 mm</dd></div>
-            <div><dt>Status</dt><dd><span className="stock tersedia">Tersedia stok</span></dd></div>
-            <div><dt>Ukuran</dt><dd>Dapat custom sesuai kebutuhan</dd></div>
-            <div><dt>Harga</dt><dd>By WhatsApp</dd></div>
+            {featured.dimensions && <div><dt>Ukuran</dt><dd>{featured.dimensions}</dd></div>}
+            {featured.bearing_bar && <div><dt>Bearing bar</dt><dd>{featured.bearing_bar}</dd></div>}
+            <div><dt>Status</dt><dd><span className={"stock " + featured.stock_status.toLowerCase()}>{stockLabels[featured.stock_status]}</span></dd></div>
+            <div><dt>Harga</dt><dd>{price(featured)}</dd></div>
           </dl>
           <div className="home-featured-actions">
             {waProduct ? <a href={waProduct} target="_blank" rel="noreferrer" className="button primary">Tanya Harga via WhatsApp</a> :
@@ -73,7 +74,7 @@ export default async function Home() {
           </div>
         </div>
       </div>
-    </section>
+    </section>}
 
     <section className="frame home-services" id="layanan">
       <div className="section-title home-section-title">
@@ -118,9 +119,9 @@ export default async function Home() {
 
     <section className="frame home-contact">
       <div>
-        <h2>GRATING SEJAHTERA</h2>
+        <h2>{name}</h2>
         {company?.description && <p>{company.description}</p>}
-        <p className="home-contact-meta"><strong>Alamat:</strong> {address}<br /><strong>Jam operasional:</strong> 08.00 sampai 16.00<br /><strong>WhatsApp:</strong> 089687214715</p>
+        <p className="home-contact-meta"><strong>Alamat:</strong> {address}<br /><strong>Jam operasional:</strong> {hours}<br /><strong>WhatsApp:</strong> {displayPhone}</p>
         <Link href="/profil" className="text-link rule-link">Tentang bengkel</Link>
       </div>
       <div>
@@ -134,11 +135,11 @@ export default async function Home() {
     <section className="home-map" id="lokasi-workshop" aria-labelledby="lokasi-workshop-heading">
       <div className="frame home-map-grid">
         <div className="home-map-copy">
-          <p className="eyebrow"><MapPin size={15} aria-hidden="true" style={{ display: "inline", verticalAlign: "-2px", marginRight: 5 }} />Workshop Grating Sejahterah</p>
+          <p className="eyebrow"><MapPin size={15} aria-hidden="true" style={{ display: "inline", verticalAlign: "-2px", marginRight: 5 }} />Workshop {name}</p>
           <h2 id="lokasi-workshop-heading">Kunjungi Workshop Kami</h2>
-          <p>Ingin melihat lokasi workshop atau berkunjung langsung? Temukan lokasi Workshop Grating Sejahterah melalui peta berikut.</p>
+          <p>Ingin melihat lokasi workshop atau berkunjung langsung? Temukan lokasi workshop {name} melalui peta berikut.</p>
           <a
-            href="https://www.google.com/maps/place/Workshop+Grating+Sejahterah/data=!4m2!3m1!1s0x2dd7e56753b76611:0xb5d25b7aae11e8fc?hl=en"
+            href={maps}
             target="_blank"
             rel="noreferrer"
             className="button primary"
@@ -148,8 +149,8 @@ export default async function Home() {
         </div>
         <div className="home-map-frame">
           <iframe
-            title="Peta lokasi Workshop Grating Sejahterah"
-            src="https://maps.google.com/maps?cid=13101634848438741244&hl=id&output=embed"
+            title={"Peta lokasi " + name}
+            src={embed}
             loading="lazy"
             referrerPolicy="no-referrer-when-downgrade"
             allowFullScreen

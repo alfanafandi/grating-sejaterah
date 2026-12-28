@@ -4,7 +4,9 @@ import { InvoiceDocument } from "@/components/invoice-document";
 import { InvoiceToolbar } from "@/components/invoice-print-actions";
 import { requireAdmin } from "@/lib/auth";
 import { profile } from "@/lib/catalog";
-import { ensureInquiryInvoice, inquiry } from "@/lib/inquiries";
+import { AdminInvoiceMenu } from "@/components/admin-invoice-menu";
+import { business } from "@/lib/business";
+import { issuedInvoice, invoiceStage, inquiry } from "@/lib/inquiries";
 
 export const metadata = {
   title: "Cetak Invoice",
@@ -21,10 +23,10 @@ export default async function InvoicePage({ params, searchParams }) {
   const entry = await inquiry(id);
   if (!entry) notFound();
 
-  const validStage = (type === "dp" && entry.status === "MENUNGGU_PEMBAYARAN_DP") ||
-    (type === "pelunasan" && entry.status === "MENUNGGU_PELUNASAN");
-
-  if (!type || !validStage || !entry.pricing_saved_at || Number(entry.total_amount) <= 0) {
+  const revision = query?.revision === undefined ? entry.pricing_revision : Number(query.revision);
+  if (!type || !Number.isInteger(revision) || revision < 0) notFound();
+  const record = await issuedInvoice(entry.id, type, revision);
+  if (!record && (revision !== entry.pricing_revision || entry.status !== invoiceStage(type) || !entry.pricing_saved_at || Number(entry.total_amount) <= 0)) {
     return <section className="frame page-section">
       <div className="panel empty">
         <h1>Invoice tidak tersedia</h1>
@@ -34,33 +36,18 @@ export default async function InvoicePage({ params, searchParams }) {
     </section>;
   }
 
-  const [{ invoiceNumber, invoiceIssuedAt }, company] = await Promise.all([
-    ensureInquiryInvoice(entry.id),
-    profile(),
-  ]);
-
-  const companyName = company?.company_name && company.company_name !== "UD Grating Sejahterah" ? company.company_name : "GRATING SEJAHTERA";
-  const companyAddress = company?.address && company.address !== "Sidoarjo, Jawa Timur"
-    ? company.address
-    : "Jalan Ir Juanda, no.22, Utara Balai Desa Damarsi, Buduran, Sidoarjo, 61252";
-  const bankInfo = process.env.PAYMENT_BANK_INFO || "";
-  const docTitle = type === "dp" ? "Invoice Tagihan DP (20%)" : "Invoice Tagihan Pelunasan";
-
+  const company = business(await profile());
+  const snapshot = record?.snapshot || { entry, companyName: company.name, companyAddress: company.address, bankInfo: process.env.PAYMENT_BANK_INFO || "" };
+  const backHref = "/admin/rfq/" + entry.id;
   return <div className="invoice-page-shell">
-    <InvoiceToolbar
-      backHref={`/admin/rfq/${entry.id}`}
-      title={`${invoiceNumber} · ${docTitle}`}
-      type={type}
-      invoiceNumber={invoiceNumber}
-    />
-    <InvoiceDocument
-      entry={entry}
-      type={type}
-      invoiceNumber={invoiceNumber}
-      invoiceIssuedAt={invoiceIssuedAt}
-      companyName={companyName}
-      companyAddress={companyAddress}
-      bankInfo={bankInfo}
-    />
+    {record ? <InvoiceToolbar backHref={backHref} title={record.invoiceNumber} type={type} invoiceNumber={record.invoiceNumber} />
+      : <div className="invoice-toolbar">
+          <Link href={backHref} className="text-link">Kembali ke detail pesanan</Link>
+          <p>Pratinjau draf. Unduhan pertama menerbitkan nomor dan menyimpan salinan invoice.</p>
+          <AdminInvoiceMenu entry={entry} type={type} toolbar />
+        </div>}
+    <div className="invoice-scroll" role="region" aria-label="Pratinjau invoice" tabIndex={0}>
+      <InvoiceDocument {...snapshot} type={type} invoiceNumber={record?.invoiceNumber || "DRAF"} invoiceIssuedAt={record?.invoiceIssuedAt} />
+    </div>
   </div>;
 }

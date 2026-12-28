@@ -4,7 +4,8 @@ import Link from "next/link";
 import { ArrowRight, Check, MessageCircle, ShoppingBag, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { money, normalizeEmail, normalizeWhatsappNumber, price } from "@/lib/format";
-import { useCart } from "./cart";
+import { createAttempts } from "@/lib/cart-state";
+import { CartNotice, useCart } from "./cart";
 import { Photo } from "./catalog";
 import { QuantityStepper } from "./quantity-stepper";
 
@@ -31,6 +32,7 @@ function Summary({ entries, children }) {
 
 function EmptyCart() {
   return <div className="cart-empty">
+    <CartNotice />
     <div className="cart-empty-lead">
       <ShoppingBag size={24} strokeWidth={1.75} aria-hidden="true" />
       <h2>Belum ada item di keranjang</h2>
@@ -53,9 +55,11 @@ export function CartPage({ products }) {
 
   return <div className="quote-grid cart-layout">
     <section className="cart-item-list" aria-label="Isi keranjang">
+      <CartNotice />
       <div className="cart-list-head">
         <h2>Daftar item <span className="section-count">{entries.length} item</span></h2>
       </div>
+      <p className="form-note">Maksimal 30 jenis dan 99.999 unit per jenis.</p>
       {entries.map(({ productId, product, quantity, notes }) => {
         const isService = product?.type === "JASA";
         return <article className="cart-card" key={productId}>
@@ -87,15 +91,13 @@ export function CartPage({ products }) {
   </div>;
 }
 
+const attempts = createAttempts(() => sessionStorage, () => crypto.randomUUID());
+
 async function keyFor(payload) {
   const bytes = new TextEncoder().encode(JSON.stringify(payload));
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   const hash = Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2, "0")).join("");
-  const stored = JSON.parse(sessionStorage.getItem("grating-rfq-attempt") || "null");
-  if (stored?.hash === hash) return stored.key;
-  const key = crypto.randomUUID();
-  sessionStorage.setItem("grating-rfq-attempt", JSON.stringify({ hash, key }));
-  return key;
+  return attempts.get(hash);
 }
 
 export function Checkout({ products, demo }) {
@@ -105,6 +107,7 @@ export function Checkout({ products, demo }) {
   const [emailError, setEmailError] = useState("");
   const [result, setResult] = useState(null);
   const [pending, setPending] = useState(false);
+  const [temporaryKey, setTemporaryKey] = useState(false);
   const locked = useRef(false);
 
   async function submit(event) {
@@ -127,7 +130,8 @@ export function Checkout({ products, demo }) {
     setPending(true);
     setError(null);
     try {
-      const key = await keyFor(payload);
+      const { key, persisted } = await keyFor(payload);
+      setTemporaryKey(!persisted);
       const response = await fetch("/api/inquiries", {
         method: "POST",
         headers: { "Content-Type": "application/json", "Idempotency-Key": key },
@@ -140,7 +144,7 @@ export function Checkout({ products, demo }) {
       }
       setResult(data);
       clear();
-      sessionStorage.removeItem("grating-rfq-attempt");
+      attempts.clear();
       window.open(data.whatsappUrl, "_blank", "noopener,noreferrer");
     } catch {
       setError({ error: "Website belum bisa memastikan pengajuan tersimpan. Coba lagi dengan data yang sama." });
@@ -163,14 +167,16 @@ export function Checkout({ products, demo }) {
   return <form className="quote-grid" onSubmit={submit}>
     <section className="panel form-panel">
       <h2>Kontak dan pengiriman</h2>
-      <label>Nama lengkap atau perusahaan<input name="customerName" autoComplete="name" required maxLength={100} /></label>
-      <label>Nomor WhatsApp
+      <CartNotice />
+      <p className="form-note">Kolom bertanda * wajib diisi.</p>
+      <label>Nama lengkap atau perusahaan *<input name="customerName" autoComplete="name" required maxLength={100} /></label>
+      <label>Nomor WhatsApp *
         <input name="customerPhone" type="tel" autoComplete="tel" required maxLength={30} placeholder="Contoh 081234567890"
           aria-invalid={phoneError ? true : undefined} aria-describedby={phoneError ? "checkout-phone-error" : undefined}
           onChange={() => setPhoneError("")} />
         {phoneError && <small className="field-error" id="checkout-phone-error" role="alert">{phoneError}</small>}
       </label>
-      <label>Email
+      <label>Email *
         <input name="customerEmail" type="email" autoComplete="email" required maxLength={150} placeholder="Masukkan alamat email Anda"
           aria-invalid={emailError ? true : undefined} aria-describedby={emailError ? "checkout-email-error" : undefined}
           onChange={() => setEmailError("")}
@@ -181,12 +187,13 @@ export function Checkout({ products, demo }) {
           }} />
         {emailError && <small className="field-error" id="checkout-email-error" role="alert">{emailError}</small>}
       </label>
-      <label>Alamat pengiriman<textarea name="shippingAddress" autoComplete="street-address" required maxLength={255} rows={3} /></label>
+      <label>Alamat pengiriman *<textarea name="shippingAddress" autoComplete="street-address" required maxLength={255} rows={3} /></label>
       <label><span className="field-title">Catatan pengajuan <small>(opsional)</small></span><textarea name="notes" maxLength={500} rows={3} /></label>
       <p className="form-note">Informasi kontak digunakan untuk menindaklanjuti permintaan penawaran ini.</p>
     </section>
     <Summary entries={entries}>
       {demo && <p className="demo-note">Mode demo. Gunakan data uji. WhatsApp membuka draf contoh.</p>}
+      {temporaryKey && <p className="notice" role="status">Jika perlu mencoba lagi, gunakan data yang sama tanpa memuat ulang halaman ini.</p>}
       {(error || blocked) && <p className="form-error" role="alert">{error?.productName && error.productName + " · "}{error?.error || "Perbarui item yang tidak tersedia."}</p>}
       <button className="button primary full" disabled={pending || blocked}>{pending ? "Menyimpan pengajuan…" : "Ajukan penawaran dan buka WhatsApp"}</button>
       <Link href="/keranjang" className="text-link">Kembali ke keranjang</Link>

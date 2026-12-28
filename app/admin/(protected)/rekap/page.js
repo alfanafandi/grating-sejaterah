@@ -7,7 +7,7 @@ import styles from "./report.module.css";
 const months = Array.from({ length: 12 }, (_, i) =>
   new Date(2020, i, 1).toLocaleString("id-ID", { month: "long" })
 );
-const columns = ["Bulan", "Permintaan", "Pembayaran", "DP", "Pelunasan", "Pemasukan"];
+const columns = ["Bulan", "Permintaan", "Pembayaran", "DP", "Pelunasan", "Bruto", "Dikembalikan", "Neto"];
 
 export default async function MonthlyReportPage({ searchParams }) {
   await requireAdmin();
@@ -30,20 +30,20 @@ export default async function MonthlyReportPage({ searchParams }) {
       </form>
     </div>
     <div className={"metrics " + styles.summary}>
-      <div className="metric"><div><span>Pemasukan {period}</span><strong>{money(income)}</strong></div></div>
+      <div className="metric"><div><span>Pemasukan neto {period}</span><strong>{money(income)}</strong></div></div>
       <div className="metric"><div><span>Permintaan masuk</span><strong>{totalRequests}</strong></div></div>
       <div className="metric"><div><span>Pembayaran terverifikasi</span><strong>{totalPayments}</strong></div></div>
     </div>
     <section className={"panel " + styles.report}>
       <h2>Rincian {period}</h2>
-      <p>Permintaan dihitung saat masuk. DP dan pelunasan dihitung terpisah sesuai tanggal verifikasi (WIB).</p>
-      {!totalRequests && !totalPayments
+      <p>Permintaan dihitung saat masuk. DP dan pelunasan dihitung terpisah sesuai tanggal verifikasi (WIB). Neto mengurangi penerimaan bruto dengan pengembalian yang dicatat pada periode ini.</p>
+      {!totalRequests && !totalPayments && !data.some(row => row.refunded)
         ? <p>Belum ada permintaan atau pembayaran pada periode ini.</p>
         : <div className="table-wrap">
           <table className="data-table" aria-label={"Rekap " + period}>
             <thead><tr>{columns.map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
             <tbody>{data.map(row => <tr key={row.period}>
-              {[months[row.period - 1], row.requests, row.payments, money(row.dp), money(row.balance), money(row.income)].map((value, i) =>
+              {[months[row.period - 1], row.requests, row.payments, money(row.dp), money(row.balance), money(row.gross), money(row.refunded), money(row.income)].map((value, i) =>
                 <td key={columns[i]}><span className="cell-label" aria-hidden="true">{columns[i]}</span>{value}</td>
               )}
             </tr>)}</tbody>

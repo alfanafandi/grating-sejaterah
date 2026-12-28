@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { saveOrderPricingAction } from "@/lib/admin-actions";
 import { QuantityStepper } from "@/components/quantity-stepper";
+import { cents, amountHint } from "@/lib/amount";
 import { money } from "@/lib/format";
 import { calculateOrderTotals, TERMINAL_STATUSES } from "@/lib/order-status";
 
@@ -23,12 +24,7 @@ export function AdminOrderPricing({ entry }) {
   const [feedback, setFeedback] = useState(null);
 
   const isTerminal = Object.hasOwn(TERMINAL_STATUSES, entry.status);
-  const paidAlready = ["DP_TERVERIFIKASI", "MENUNGGU_PELUNASAN", "LUNAS"].includes(entry.payment_status);
-
-  const preview = calculateOrderTotals(
-    items.map((item) => ({ quantity: Number(item.quantity || 0), unitPrice: Number(item.unitPrice || 0) })),
-    Number(additionalFee || 0),
-  );
+  const preview = calculateOrderTotals(items.map(item => ({ ...item, unitPrice: item.unitPrice || "0" })), additionalFee || "0");
 
   function updateItem(index, field, value) {
     setItems((prev) => prev.map((item, idx) => (idx === index ? { ...item, [field]: value } : item)));
@@ -38,8 +34,8 @@ export function AdminOrderPricing({ entry }) {
     event.preventDefault();
     if (pending || isTerminal) return;
     setFeedback(null);
-    if (paidAlready && !note.trim()) {
-      setFeedback({ error: "Perubahan harga setelah pembayaran DP wajib disertai catatan alasan." });
+    if (!preview) {
+      setFeedback({ error: "Nominal tidak valid atau melebihi batas. " + amountHint });
       return;
     }
     startTransition(async () => {
@@ -47,9 +43,9 @@ export function AdminOrderPricing({ entry }) {
         items: items.map((item) => ({
           id: item.id,
           quantity: Number(item.quantity),
-          unitPrice: Number(item.unitPrice || 0),
+          unitPrice: item.unitPrice,
         })),
-        additionalFee: Number(additionalFee || 0),
+        additionalFee: additionalFee || "0",
         note: note.trim(),
       });
       if (result?.error) {
@@ -62,9 +58,7 @@ export function AdminOrderPricing({ entry }) {
   }
 
   return <form className="form-panel" onSubmit={handleSubmit}>
-    {paidAlready && !isTerminal && (
-      <p className="notice">Pembayaran DP sudah terverifikasi. Perubahan harga wajib disertai catatan alasan agar tercatat di riwayat.</p>
-    )}
+    <p className="form-note">{amountHint} Harga dikunci setelah DP terverifikasi.</p>
     <div className="pricing-items-editor">
       {items.map((item, index) => (
         <div key={item.id} className="pricing-item-row">
@@ -86,18 +80,17 @@ export function AdminOrderPricing({ entry }) {
             Harga satuan (Rp)
             <input
               type="text"
-              inputMode="numeric"
-              pattern="[0-9]*"
+              inputMode="decimal"
               required
               disabled={isTerminal || pending}
               placeholder="0"
               value={item.unitPrice}
-              onChange={(event) => updateItem(index, "unitPrice", event.target.value.replace(/\D/g, ""))}
+              onChange={(event) => updateItem(index, "unitPrice", event.target.value)}
             />
           </label>
           <div className="pricing-item-subtotal">
             <span>Subtotal</span>
-            <strong>{money(Number(item.quantity || 0) * Number(item.unitPrice || 0))}</strong>
+            <strong>{cents(item.unitPrice) === null ? "—" : money(Number(item.quantity) * cents(item.unitPrice) / 100)}</strong>
           </div>
         </div>
       ))}
@@ -108,35 +101,33 @@ export function AdminOrderPricing({ entry }) {
         Biaya tambahan (Rp)
         <input
           type="text"
-          inputMode="numeric"
-          pattern="[0-9]*"
+          inputMode="decimal"
           disabled={isTerminal || pending}
           placeholder="0"
           value={additionalFee}
-          onChange={(event) => setAdditionalFee(event.target.value.replace(/\D/g, ""))}
+          onChange={(event) => setAdditionalFee(event.target.value)}
         />
       </label>
       <label>
-        {paidAlready ? "Catatan alasan perubahan harga (wajib)" : "Catatan harga (opsional)"}
+        Catatan harga (opsional)
         <input
           type="text"
           maxLength={500}
-          required={paidAlready}
           disabled={isTerminal || pending}
-          placeholder={paidAlready ? "Jelaskan alasan penyesuaian harga..." : "Mis. termasuk ongkir / finishing khusus"}
+          placeholder="Mis. termasuk ongkir / finishing khusus"
           value={note}
           onChange={(event) => setNote(event.target.value)}
         />
       </label>
     </div>
 
-    <dl className="info-list pricing-preview-list">
+    {preview ? <dl className="info-list pricing-preview-list">
       <div><dt>Subtotal produk</dt><dd>{money(preview.subtotal)}</dd></div>
       <div><dt>Biaya tambahan</dt><dd>{money(preview.additionalFee)}</dd></div>
       <div><dt>Total harga</dt><dd><strong>{money(preview.total)}</strong></dd></div>
       <div><dt>DP (20%)</dt><dd><strong>{money(preview.dp)}</strong></dd></div>
       <div><dt>Sisa pembayaran</dt><dd><strong>{money(preview.remaining)}</strong></dd></div>
-    </dl>
+    </dl> : <p className="form-error" role="alert">Periksa format atau batas nominal.</p>}
 
     {feedback?.error && <p className="form-error" role="alert">{feedback.error}</p>}
     {feedback?.message && <p className="notice" role="status">{feedback.message}</p>}

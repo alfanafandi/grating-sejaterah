@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS company_profiles (
   maps_url VARCHAR(512) NOT NULL,
   email VARCHAR(100) NOT NULL,
   whatsapp_number VARCHAR(20) NOT NULL,
+  opening_hours VARCHAR(80) NOT NULL DEFAULT '08.00–16.00',
   capacity TEXT NOT NULL,
   quality TEXT NOT NULL,
   about_content TEXT NULL,
@@ -79,6 +80,7 @@ CREATE TABLE IF NOT EXISTS inquiries (
   dp_amount DECIMAL(15,2) NOT NULL DEFAULT 0,
   remaining_amount DECIMAL(15,2) NOT NULL DEFAULT 0,
   pricing_saved_at DATETIME NULL,
+  pricing_revision INT UNSIGNED NOT NULL DEFAULT 0,
   invoice_number VARCHAR(32) NULL UNIQUE,
   invoice_issued_at DATETIME NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -94,7 +96,9 @@ CREATE TABLE IF NOT EXISTS inquiry_items (
   product_id INT UNSIGNED NOT NULL,
   quantity INT UNSIGNED NOT NULL,
   product_name_snapshot VARCHAR(150) NOT NULL,
-  spec_snapshot VARCHAR(255) NOT NULL DEFAULT '',
+  requested_quantity INT UNSIGNED NULL,
+  requested_price DECIMAL(15,2) NULL,
+  spec_snapshot VARCHAR(600) NOT NULL DEFAULT '',
   unit_price_snapshot DECIMAL(15,2) NULL,
   unit_snapshot VARCHAR(32) NOT NULL,
   item_notes TEXT NOT NULL,
@@ -143,4 +147,26 @@ CREATE TABLE IF NOT EXISTS inquiry_activities (
   FOREIGN KEY (inquiry_id) REFERENCES inquiries(id) ON DELETE CASCADE,
   FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE SET NULL,
   INDEX inquiry_activities_recent (inquiry_id, created_at, id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS inquiry_invoices (
+  inquiry_id INT UNSIGNED NOT NULL,
+  stage ENUM('dp','pelunasan') NOT NULL,
+  revision INT UNSIGNED NOT NULL,
+  number VARCHAR(64) NOT NULL UNIQUE,
+  issued_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  snapshot JSON NOT NULL,
+  PRIMARY KEY (inquiry_id, stage, revision),
+  FOREIGN KEY (inquiry_id) REFERENCES inquiries(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS inquiry_refunds (
+  inquiry_id INT UNSIGNED PRIMARY KEY,
+  amount DECIMAL(15,2) NOT NULL,
+  note VARCHAR(500) NOT NULL,
+  actor_id INT UNSIGNED NULL,
+  verified_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (inquiry_id) REFERENCES inquiries(id),
+  FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE SET NULL,
+  INDEX refund_period (verified_at)
 ) ENGINE=InnoDB;

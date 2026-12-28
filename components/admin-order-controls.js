@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { AlertTriangle, ArrowRight, Ban, XCircle } from "lucide-react";
 import { advanceInquiryStatus, recordQcFailureAction } from "@/lib/admin-actions";
 import {
@@ -18,6 +18,17 @@ export function AdminOrderControls({ inquiryId, currentStatus, pricingSaved }) {
   const [feedback, setFeedback] = useState(null);
 
   const currentInfo = statusInfo(currentStatus);
+  const modal = useRef(null);
+  useEffect(() => {
+    if (!dialog) return;
+    const node = modal.current;
+    const trigger = document.activeElement;
+    node.showModal();
+    return () => {
+      node.close();
+      if (trigger?.isConnected) trigger.focus();
+    };
+  }, [dialog]);
   const nextStep = nextOrderStep(currentStatus);
   const allowReject = canRejectOrder(currentStatus);
   const allowCancel = canCancelOrder(currentStatus);
@@ -108,7 +119,7 @@ export function AdminOrderControls({ inquiryId, currentStatus, pricingSaved }) {
               disabled={needPricingFirst || pending}
               onClick={() => openStatusDialog(nextStep.key)}
             >
-              <span>{nextStep.nextActionLabel}</span>
+              <span>{currentInfo.nextActionLabel}</span>
               <ArrowRight size={17} aria-hidden="true" />
             </button>
           </div>
@@ -147,8 +158,8 @@ export function AdminOrderControls({ inquiryId, currentStatus, pricingSaved }) {
     )}
 
     {dialog && (
-      <div className="confirm-backdrop" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) closeDialog(); }}>
-        <div className="confirm-dialog panel" role="dialog" aria-modal="true" aria-labelledby="confirm-status-title">
+      <dialog ref={modal} className="confirm-dialog panel" aria-labelledby="confirm-status-title"
+        onCancel={event => { event.preventDefault(); closeDialog(); }}>
           <h3 id="confirm-status-title">{dialog.title}</h3>
           <p className="confirm-transition"><strong>{dialog.transitionText}</strong></p>
           <p>{dialog.description}</p>
@@ -173,8 +184,7 @@ export function AdminOrderControls({ inquiryId, currentStatus, pricingSaved }) {
               </button>
             </div>
           </form>
-        </div>
-      </div>
+      </dialog>
     )}
   </div>;
 }

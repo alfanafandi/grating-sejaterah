@@ -1,7 +1,7 @@
 import { Checkout } from "@/components/quote";
 import { products } from "@/lib/catalog";
 
-export const metadata = { title: "Ajukan penawaran" };
+export const metadata = { robots: { index: false, follow: false }, title: "Ajukan penawaran" };
 
 export default async function CheckoutPage() {
   return <section className="frame page-section">

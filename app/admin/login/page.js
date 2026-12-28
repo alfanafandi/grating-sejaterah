@@ -5,7 +5,7 @@ import { AdminForm } from "@/components/admin-form";
 import { activeAdmin } from "@/lib/auth";
 import { signIn } from "@/lib/admin-actions";
 
-export const metadata = { title: "Masuk admin" };
+export const metadata = { robots: { index: false, follow: false }, title: "Masuk admin" };
 
 export default async function Login() {
   if (await activeAdmin()) redirect("/admin");

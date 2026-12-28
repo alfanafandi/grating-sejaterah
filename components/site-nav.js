@@ -15,7 +15,7 @@ export function Brand({ name = "GRATING SEJAHTERA" }) {
   </Link>;
 }
 
-export function SiteNav({ name, products = [] }) {
+export function SiteNav({ name, hours, products = [] }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const menuButton = useRef(null);
@@ -32,7 +32,7 @@ export function SiteNav({ name, products = [] }) {
   }}>
     <div className="site-utility">
       <div className="frame utility-row">
-        <span><MapPin size={15} aria-hidden="true" /> Buduran, Sidoarjo · Buka 08.00–16.00</span>
+        <span><MapPin size={15} aria-hidden="true" /> Buduran, Sidoarjo · Buka {hours}</span>
         <Link href="/kontak" onClick={close}>Kontak bengkel</Link>
       </div>
     </div>
