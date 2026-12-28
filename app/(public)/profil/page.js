@@ -1,3 +1,4 @@
+import { business } from "@/lib/business";
 import Link from "next/link";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { Photo } from "@/components/catalog";
@@ -13,7 +14,7 @@ export const metadata = {
 
 export default async function Profile() {
   const company = await profile();
-  const companyName = company?.company_name && company.company_name !== "UD Grating Sejahterah" ? company.company_name : "GRATING SEJAHTERA";
+  const { name: companyName } = business(company);
   const aboutHtml = normalizeToEditorHtml(company?.about_content?.trim() || defaultAboutText);
 
   return (

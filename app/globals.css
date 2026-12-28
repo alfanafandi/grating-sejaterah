@@ -833,3 +833,19 @@ textarea { resize: vertical; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; }
 }
+
+dialog.confirm-dialog { margin: auto; width: min(calc(100% - 32px), 480px); max-height: calc(100dvh - 32px); color: var(--ink); }
+dialog.confirm-dialog::backdrop { background: rgb(30 27 27 / 55%); }
+.invoice-totals, .invoice-ref-bank, .invoice-ref-nb { break-inside: avoid; }
+.invoice-sheet { overflow-wrap: anywhere; }
+.invoice-ref-table .col-money, .invoice-sum-val { white-space: normal; }
+@media screen {
+  .invoice-scroll { overflow: auto; max-width: 100%; }
+  .invoice-scroll .invoice-sheet, .invoice-offscreen .invoice-sheet { width: 794px; }
+  .invoice-toolbar-title { overflow-wrap: anywhere; }
+}
+@media print {
+  .invoice-offscreen { display: none; }
+  .invoice-sheet { display: block; }
+  .invoice-sheet > * { margin-bottom: 10px; }
+}

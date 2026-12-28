@@ -8,10 +8,10 @@ import { Photo } from "./catalog";
 import { RichTextEditor } from "./rich-text-editor";
 import { defaultAboutText } from "@/lib/about-defaults";
 import { normalizeToEditorHtml } from "@/lib/rich-text";
-import { products, profile, projects } from "@/lib/catalog";
-import { one } from "@/lib/db.mjs";
+import { products, projects } from "@/lib/catalog";
+import { one, rows } from "@/lib/db.mjs";
 import { date, money, price, statuses, stockLabels } from "@/lib/format";
-import { inquiries } from "@/lib/inquiries";
+import { inquiries, pageNumber, pageSize } from "@/lib/inquiries";
 import { statusBadgeTone } from "@/lib/order-status";
 import { removeContent, saveContent } from "@/lib/admin-actions";
 
@@ -73,9 +73,11 @@ export async function Dashboard() {
   </>;
 }
 
-export async function InquiryList({ status }) {
+export async function InquiryList({ status, page }) {
   const selected = typeof status === "string" && Object.hasOwn(statuses, status) ? status : "";
-  const entries = await inquiries(selected);
+  const current = pageNumber(page);
+  const entries = await inquiries(selected, false, current, true);
+  const href = number => "/admin/rfq?" + new URLSearchParams({ status: selected, page: String(number) });
   return <>
     <div className="admin-heading"><div><h1>Permintaan penawaran</h1><p>Buka rincian pesanan dan perbarui status tindak lanjut.</p></div></div>
     <div className="panel admin-table">
@@ -83,18 +85,18 @@ export async function InquiryList({ status }) {
         <CustomSelect label="Status" name="status" defaultValue={selected} className="table-filter-select" options={[["", "Semua status"], ...Object.entries(statuses)]} />
         <button className="button secondary">Terapkan</button>
       </form>
-      <InquiryTable entries={entries} />
+      <InquiryTable entries={entries.slice(0, pageSize)} />
+      {(current > 1 || entries.length > pageSize) && <nav className="section-title" aria-label="Halaman permintaan">
+        {current > 1 && <Link className="button secondary" href={href(current - 1)}>Sebelumnya</Link>}
+        <span>Halaman {current}</span>
+        {entries.length > pageSize && <Link className="button secondary" href={href(current + 1)}>Berikutnya</Link>}
+      </nav>}
     </div>
   </>;
 }
 
 export async function InquiryDetail({ entry }) {
-  const company = await profile();
-  const companyName = company?.company_name && company.company_name !== "UD Grating Sejahterah" ? company.company_name : "GRATING SEJAHTERA";
-  const companyAddress = company?.address && company.address !== "Sidoarjo, Jawa Timur"
-    ? company.address
-    : "Jalan Ir Juanda, no.22, Utara Balai Desa Damarsi, Buduran, Sidoarjo, 61252";
-  const bankInfo = process.env.PAYMENT_BANK_INFO || "";
+  const invoices = await rows("SELECT number, revision, stage FROM inquiry_invoices WHERE inquiry_id = ? ORDER BY issued_at DESC, revision DESC", [entry.id]);
   return <>
     <Link className="text-link breadcrumb" href="/admin/rfq">Kembali ke daftar RFQ</Link>
     <div className="admin-heading">
@@ -112,7 +114,11 @@ export async function InquiryDetail({ entry }) {
       <div className="order-compact-item"><span>Total Harga</span><strong>{Number(entry.total_amount) > 0 ? money(entry.total_amount) : "Belum ditentukan"}</strong></div>
     </section>
 
-    <AdminOrderWorkspace entry={entry} companyName={companyName} companyAddress={companyAddress} bankInfo={bankInfo} />
+    {invoices.length > 0 && <nav aria-label="Arsip invoice" className="invoice-menu-actions">
+      {invoices.map(doc => <Link className="text-link" key={doc.number}
+        href={`/admin/rfq/${entry.id}/invoice?type=${doc.stage}&revision=${doc.revision}`}>{doc.number}</Link>)}
+    </nav>}
+    <AdminOrderWorkspace entry={entry} />
   </>;
 }
 
@@ -186,7 +192,7 @@ function ProductFields({ entry }) {
       <Input field="finishing" label="Finishing" entry={entry} />
       <Input field="unit" label="Satuan jual" entry={entry} max={32} required placeholder="Contoh lembar" />
       <Select field="price_type" label="Jenis harga" entry={entry} initial="CUSTOM" options={[["CUSTOM", "Sesuai penawaran"], ["TETAP", "Harga tetap"]]} />
-      <Input field="base_price" label="Harga tetap (Rp)" entry={entry} type="number" min="0" max="9999999999999.99" step="0.01" />
+      <Input field="base_price" label="Harga tetap (Rp)" entry={entry} max={24} inputMode="decimal" placeholder="Misalnya 12500,50" />
       <Select field="stock_status" label="Status ketersediaan" entry={entry} initial="TERSEDIA" options={Object.entries(stockLabels)} />
     </div>
   </>;
@@ -241,6 +247,7 @@ export function ProfileEdit({ entry }) {
           <RichTextEditor name="about_content" initialValue={initialAboutHtml} labelId="about-editor-label" />
         </div>
 
+        <Input field="opening_hours" label="Jam operasional" entry={entry} max={80} required />
         <Input field="address" label="Alamat workshop" entry={entry} max={255} required />
         <div className="field-grid">
           <Input field="whatsapp_number" label="WhatsApp publik (format internasional)" entry={entry} max={20} type="tel" />

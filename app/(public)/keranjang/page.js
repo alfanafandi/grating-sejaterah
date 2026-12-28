@@ -2,7 +2,7 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 import { CartPage } from "@/components/quote";
 import { products } from "@/lib/catalog";
 
-export const metadata = { title: "Keranjang" };
+export const metadata = { robots: { index: false, follow: false }, title: "Keranjang" };
 
 export default async function Cart() {
   return <>

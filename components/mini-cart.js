@@ -5,7 +5,8 @@ import { usePathname } from "next/navigation";
 import { Minus, Plus, ShoppingBag, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { price } from "@/lib/format";
-import { useCart } from "./cart";
+import { maxQuantity } from "@/lib/cart-state";
+import { CartNotice, useCart } from "./cart";
 import { Photo } from "./catalog";
 
 export function MiniCart({ products = [], onNavigate }) {
@@ -64,6 +65,7 @@ export function MiniCart({ products = [], onNavigate }) {
         <strong>Keranjang</strong>
         <span>{entries.length} item</span>
       </div>
+      <CartNotice />
       <ul className="mini-cart-list">
         {entries.map(({ productId, product, quantity }) => {
           const label = product?.name || "Produk tidak tersedia";
@@ -92,12 +94,12 @@ export function MiniCart({ products = [], onNavigate }) {
                   >
                     <Minus size={12} aria-hidden="true" />
                   </button>
-                  <span>{quantity}</span>
+                  <span title={quantity === maxQuantity ? "Jumlah maksimum per produk" : undefined}>{quantity}</span>
                   <button
                     type="button"
                     aria-label={"Tambah jumlah " + label}
-                    disabled={quantity >= 99999}
-                    onClick={() => update(productId, { quantity: Math.min(99999, quantity + 1) })}
+                    disabled={quantity >= maxQuantity}
+                    onClick={() => update(productId, { quantity: quantity + 1 })}
                   >
                     <Plus size={12} aria-hidden="true" />
                   </button>

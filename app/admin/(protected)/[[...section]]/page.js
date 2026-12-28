@@ -12,7 +12,7 @@ export default async function AdminPage({ params, searchParams }) {
   if (!name) return <Dashboard />;
 
   if (name === "rfq") {
-    if (!id) return <InquiryList status={(await searchParams).status} />;
+    if (!id) return <InquiryList status={(await searchParams).status} page={(await searchParams).page} />;
     const entry = /^\d+$/.test(id) ? await inquiry(id) : null;
     if (!entry) notFound();
     return <InquiryDetail entry={entry} />;
