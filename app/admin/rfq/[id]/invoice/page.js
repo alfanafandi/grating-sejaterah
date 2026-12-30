@@ -19,18 +19,19 @@ export default async function InvoicePage({ params, searchParams }) {
   if (!/^\d+$/.test(id)) notFound();
 
   const query = await searchParams;
-  const type = query?.type === "pelunasan" ? "pelunasan" : query?.type === "dp" ? "dp" : null;
+  const type = query?.type === "final" ? "final" : query?.type === "pelunasan" ? "pelunasan" : query?.type === "dp" ? "dp" : null;
   const entry = await inquiry(id);
   if (!entry) notFound();
 
   const revision = query?.revision === undefined ? entry.pricing_revision : Number(query.revision);
   if (!type || !Number.isInteger(revision) || revision < 0) notFound();
   const record = await issuedInvoice(entry.id, type, revision);
-  if (!record && (revision !== entry.pricing_revision || entry.status !== invoiceStage(type) || !entry.pricing_saved_at || Number(entry.total_amount) <= 0)) {
+  const stageReady = entry.status === invoiceStage(type) && (type !== "final" || entry.payment_status === "LUNAS");
+  if (!record && (revision !== entry.pricing_revision || !stageReady || !entry.pricing_saved_at || Number(entry.total_amount) <= 0)) {
     return <section className="frame page-section">
       <div className="panel empty">
         <h1>Invoice tidak tersedia</h1>
-        <p>Invoice DP hanya dapat dicetak pada tahap Menunggu Pembayaran DP, dan Invoice Pelunasan pada tahap Menunggu Pelunasan setelah harga disimpan.</p>
+        <p>Invoice DP hanya dapat dicetak pada tahap Menunggu Pembayaran DP, Invoice Tagihan Pelunasan pada tahap Menunggu Pelunasan, dan Invoice Final setelah pesanan selesai dan berstatus Lunas.</p>
         <Link href={`/admin/rfq/${entry.id}`} className="button primary">Kembali ke Detail Pesanan</Link>
       </div>
     </section>;
