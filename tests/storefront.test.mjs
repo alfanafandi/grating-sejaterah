@@ -4,6 +4,16 @@ import { randomUUID } from "node:crypto";
 import { matchesCatalog } from "../lib/catalog-search.js";
 import { addItem, createAttempts, restoreCart, updateItem } from "../lib/cart-state.js";
 import { publicUrls, siteOrigin } from "../lib/site-url.js";
+import { publicBusiness } from "../lib/business.js";
+
+test("nama publik mengikuti produksi dan tidak menimpa nama profil lain", () => {
+  for (const company_name of [undefined, "GRATING SEJAHTERA", "Grating Sejatera", "UD Grating Sejahterah"]) {
+    const profile = { company_name };
+    assert.equal(publicBusiness(profile).name, "UD Grating Sejahterah");
+    assert.equal(profile.company_name, company_name);
+  }
+  assert.equal(publicBusiness({ company_name: "Bengkel Uji" }).name, "Bengkel Uji");
+});
 
 test("pencarian ukuran, bearing bar, pitch dan permukaan", () => {
   const item = { bearing_bar: "30 × 3 mm", pitch: "41mm x 100mm", surface: "PLAIN", dimensions: "1 × 6 m" };

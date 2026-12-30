@@ -1,4 +1,4 @@
-import { business } from "@/lib/business";
+import { publicBrand, publicBusiness } from "@/lib/business";
 import Link from "next/link";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { Photo } from "@/components/catalog";
@@ -9,12 +9,12 @@ import { normalizeToEditorHtml } from "@/lib/rich-text";
 export const metadata = {
   title: "Profil Bengkel Steel Grating Galvanis",
   description:
-    "Profil usaha GRATING SEJAHTERA di Buduran, Sidoarjo — spesialis steel grating galvanis dan solusi fabrikasi logam untuk proyek industri, drainase, platform, dan tangga.",
+    `Profil usaha ${publicBrand} di Buduran, Sidoarjo, spesialis steel grating galvanis dan fabrikasi logam untuk proyek industri, drainase, platform, dan tangga.`,
 };
 
 export default async function Profile() {
   const company = await profile();
-  const { name: companyName } = business(company);
+  const { name: companyName } = publicBusiness(company);
   const aboutHtml = normalizeToEditorHtml(company?.about_content?.trim() || defaultAboutText);
 
   return (
@@ -23,16 +23,12 @@ export default async function Profile() {
 
       <header className="about-heading">
         <p className="about-kicker">{companyName}</p>
-        <h1>Spesialis Steel Grating Galvanis dan Solusi Fabrikasi Logam</h1>
+        <h1>Bengkel grating dan fabrikasi baja</h1>
       </header>
 
       <div className="about-grid">
         <article className="about-story">
           <div className="about-paragraphs about-rich-content" dangerouslySetInnerHTML={{ __html: aboutHtml }} />
-
-          <blockquote className="about-quote">
-            Steel Grating Specialist &ndash; Delivering Quality, Strength, and Precision.
-          </blockquote>
 
           {company?.capacity && (
             <div className="about-extra">

@@ -1,10 +1,11 @@
+import { publicBrand } from "@/lib/business";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { PortfolioGrid } from "@/components/portfolio-showcase";
 import { projects } from "@/lib/catalog";
 
 export const metadata = {
   title: "Portofolio Proyek Steel Grating Galvanis",
-  description: "Dokumentasi proyek steel grating galvanis untuk penutup saluran drainase, platform kerja, dan pekerjaan fabrikasi besi GRATING SEJAHTERA.",
+  description: `Dokumentasi proyek steel grating galvanis untuk penutup saluran drainase, platform kerja, dan pekerjaan fabrikasi besi ${publicBrand}.`,
 };
 
 export default async function Portfolio() {

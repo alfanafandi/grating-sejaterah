@@ -11,7 +11,7 @@ export async function generateMetadata({ params }) {
   const entry = /^\d+$/.test(id) ? await product(id) : null;
   if (!entry) return { title: "Produk tidak ditemukan" };
   return {
-    title: entry.finishing ? `${entry.name} — ${entry.finishing}` : `${entry.name} — Steel Grating Galvanis`,
+    title: `${entry.name} | ${entry.finishing || "Steel Grating Galvanis"}`,
     description: truncateText(`${entry.name}${entry.category ? ` untuk ${entry.category.toLowerCase()}` : ""}. ${entry.description}${entry.dimensions ? ` Dimensi: ${entry.dimensions}.` : ""}${entry.finishing ? ` Finishing: ${entry.finishing}.` : ""}`),
   };
 }

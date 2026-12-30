@@ -1,0 +1,103 @@
+/* Katalog */
+.public-shell .catalog-toolbar :is(.search-field, .filter-select-trigger) { border-radius: 4px; }
+.public-shell :is(.catalog-section > h2, .cart-list-head h2, .quote-grid h2) {
+  font-size: clamp(1.6rem, 2.4vw, 2rem);
+  letter-spacing: 0;
+}
+.public-shell .catalog-section .product-grid { row-gap: 36px; }
+.public-shell :is(.catalog-card, .sheet-order, .sheet-specs, .sheet-media .detail-image, .cart-card, .quote-grid .panel, .quote-success) {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.public-shell .catalog-card:hover { transform: none; box-shadow: none; }
+.public-shell .catalog-card .product-image { border: 0; background: #eef0f2; }
+.public-shell .catalog-card .product-info { padding: 14px 0 0; gap: 12px; }
+.public-shell :is(.catalog-card .product-info, .cart-item-main) h3 {
+  font-size: clamp(1.35rem, 2vw, 1.65rem);
+  letter-spacing: 0;
+}
+.public-shell :is(.catalog-facts, .detail-spec-list) { gap: 0; margin: 0; }
+.public-shell :is(.catalog-facts, .detail-spec-list) > div {
+  display: grid;
+  grid-template-columns: 36% minmax(0, 1fr);
+  gap: 10px;
+  padding: 6px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.public-shell :is(.catalog-facts, .detail-spec-list) dd {
+  margin: 0;
+  text-align: left;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.public-shell .catalog-card .product-meta { margin: auto 0 0; padding: 12px 0 0; background: transparent; flex-wrap: wrap; }
+.public-shell .catalog-card-cta { flex: none; color: #991b1b; }
+.public-shell .catalog-card:hover .catalog-card-cta svg { animation: none; transform: translateX(3px); }
+
+/* Detail dan konsultasi */
+.public-shell .detail-breadcrumb-bar { background: #f4f5f6; }
+.public-shell .product-sheet { align-items: start; }
+.public-shell .sheet-media .detail-image { flex: none; aspect-ratio: 4 / 3; min-height: 0; }
+.public-shell .sheet-heading h1 { font-size: clamp(2rem, 3.6vw, 3.2rem); letter-spacing: 0; }
+.public-shell .sheet-order { padding: 16px 0; border-block: 1px solid var(--line); }
+.public-shell .sheet-order .detail-price { padding: 0; border: 0; }
+.public-shell .sheet-order .add-form { flex-wrap: wrap; }
+.public-shell .sheet-order .add-form .button { flex: 1 1 215px; }
+.public-shell .sheet-specs { padding: 0; }
+.public-shell :is(.sheet-specs, .sheet-contact) h2 { font-size: 1.45rem; letter-spacing: 0; }
+.public-shell :is(.sheet-specs, .quote-summary) h2::after { display: none; }
+.public-shell .sheet-contact { background: #f3f5f6; border: 0; border-radius: 0; }
+.public-shell .sheet-sidebar, .public-shell .cart-item-main { overflow-wrap: anywhere; }
+.public-shell .sheet-contact-cta { white-space: normal; max-width: 100%; }
+
+/* Keranjang dan pengajuan */
+.public-shell .quote-grid { gap: clamp(28px, 4vw, 60px); }
+.public-shell .quote-grid > * { min-width: 0; }
+.public-shell .cart-list-head h2 { margin: 0; }
+.public-shell .cart-card { padding: 20px 0 8px; border-top: 1px solid var(--line); }
+.public-shell .cart-note-field { padding: 0; border: 0; }
+.public-shell .cart-note-field input { background: white; min-height: 44px; }
+.public-shell :is(.sheet-order, .cart-item-actions) .qty-stepper { border-radius: 4px; }
+.public-shell :is(.sheet-order, .cart-item-actions) .qty-btn { width: 42px; height: 42px; }
+.public-shell :is(.sheet-order, .cart-item-actions) .qty-stepper input[type="number"] {
+  width: 60px;
+  min-height: 42px;
+  font-size: 1rem;
+}
+.public-shell .quote-grid .form-panel { padding: 0; gap: 16px; }
+.public-shell .quote-grid .quote-summary {
+  background: #f3f5f6;
+  border-top: 3px solid #991b1b;
+  padding: clamp(16px, 2vw, 28px);
+  gap: 18px;
+}
+.public-shell .quote-summary ul { padding: 0; list-style: none; min-width: 0; }
+.public-shell .quote-summary li { border-bottom-style: solid; border-color: var(--line); }
+.public-shell .quote-grid :is(label, input, textarea) { min-width: 0; }
+.public-shell .quote-total strong { font-size: 1.125rem; }
+.public-shell .quote-summary .button { white-space: normal; height: auto; text-align: center; }
+.public-shell .quote-summary .text-link { justify-self: center; }
+
+@media (min-width: 781px) {
+  .public-shell .product-sheet { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+  .public-shell .catalog-toolbar .filters { grid-template-columns: 1fr 172px 210px; }
+}
+@media (min-width: 960px) {
+  .public-shell .quote-grid .form-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .public-shell .quote-grid .form-panel > * { grid-column: 1 / -1; }
+  .public-shell .quote-grid label:has(> input:is([type="tel"], [type="email"])) { grid-column: auto; }
+}
+@media (max-width: 780px) {
+  .public-shell .catalog-toolbar .filter-select-trigger { padding-inline: 10px; gap: 4px; }
+  .public-shell .cart-remove-btn { min-height: 44px; }
+  .public-shell .quote-grid .quote-summary { position: static; }
+}
+@media (max-width: 500px) {
+  .public-shell .sheet-order .add-form .button { flex-basis: 100%; }
+  .public-shell .sheet-contact { padding: 16px; }
+  .public-shell .cart-note-field input { font-size: 1rem; }
+}

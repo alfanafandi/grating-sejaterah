@@ -49,6 +49,7 @@ export function ProductCard({ product }) {
       <dl className="catalog-facts">
         {product.surface && <div><dt>Permukaan</dt><dd>{surfaceLabels[product.surface]}</dd></div>}
         {product.dimensions && <div><dt>Dimensi</dt><dd>{product.dimensions}</dd></div>}
+        {product.bearing_bar && <div><dt>Bearing bar</dt><dd>{product.bearing_bar}</dd></div>}
         {product.finishing && <div><dt>Finishing</dt><dd>{product.finishing}</dd></div>}
       </dl>
       <div className="product-meta">
@@ -94,7 +95,7 @@ export function Catalog({ entries, categories, header = null, footer = null }) {
           <div className="filters">
             <label className="search-field"><Search size={18} aria-hidden="true" /><span className="sr-only">Cari produk atau jasa</span><input type="search" placeholder="Cari nama atau ukuran" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
             <CustomSelect label="Kategori" hideLabel value={type} onChange={setType} options={[["", "Kategori"], ["PRODUK", "Produk"], ["JASA", "Jasa"]]} />
-            <CustomSelect label="Tipe permukaan" hideLabel value={surface} onChange={setSurface} disabled={type === "JASA"} options={[["", "Tipe"], ...Object.entries(surfaceLabels)]} />
+            <CustomSelect label="Tipe permukaan" hideLabel value={surface} onChange={setSurface} disabled={type === "JASA"} options={[["", "Permukaan"], ...Object.entries(surfaceLabels)]} />
           </div>
         </div>
       </div>

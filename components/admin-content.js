@@ -14,6 +14,7 @@ import { date, money, price, statuses, stockLabels } from "@/lib/format";
 import { inquiries, pageNumber, pageSize } from "@/lib/inquiries";
 import { statusBadgeTone } from "@/lib/order-status";
 import { removeContent, saveContent } from "@/lib/admin-actions";
+import { contentVersion } from "@/lib/content-version";
 
 export const contentLabels = { produk: "Produk & jasa", portofolio: "Portofolio" };
 const contentSingular = { produk: "produk atau jasa", portofolio: "proyek" };
@@ -212,6 +213,7 @@ function ProjectFields({ entry }) {
 
 export async function ContentEdit({ section, entry }) {
   const singular = contentSingular[section];
+  const version = entry && <input type="hidden" name="content_version" value={contentVersion(section, entry)} />;
   const sideControls = <>
     {entry?.image_url && <Photo source={entry.image_url} alt="Foto saat ini" className="edit-preview" sizes="(max-width: 1050px) 100vw, 320px" />}
     <label>{entry?.image_url ? "Ganti foto" : "Unggah foto"}<input name="image" type="file" accept="image/png,image/jpeg" /><span>JPEG atau PNG, maksimum 2 MB.</span></label>
@@ -223,11 +225,12 @@ export async function ContentEdit({ section, entry }) {
     <div className="admin-heading"><h1>{entry ? "Edit " : "Tambah "}{singular}</h1></div>
     <section className="panel edit-panel edit-panel-split">
       <AdminForm className="form-panel edit-form-contents" action={saveContent.bind(null, section, entry?.id ?? null)} side={sideControls} submit="Simpan perubahan">
+        {version}
         {section === "produk" && <ProductFields entry={entry} />}
         {section === "portofolio" && <ProjectFields entry={entry} />}
       </AdminForm>
       {entry && (section !== "produk" || Boolean(entry.is_active)) && <AdminForm className="remove-form" action={removeContent.bind(null, section, entry.id)} submit={section === "produk" ? "Nonaktifkan produk" : "Hapus " + singular}
-        confirmText={section === "produk" ? "Nonaktifkan produk ini dari katalog?" : "Hapus " + singular + " ini?"} />}
+        confirmText={section === "produk" ? "Nonaktifkan produk ini dari katalog?" : "Hapus " + singular + " ini?"}>{version}</AdminForm>}
     </section>
   </>;
 }

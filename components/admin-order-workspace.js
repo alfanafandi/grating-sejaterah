@@ -9,6 +9,7 @@ import { settleRefund } from "@/lib/admin-actions";
 import { AdminInvoiceMenu } from "./admin-invoice-menu";
 import { AdminOrderControls } from "./admin-order-controls";
 import { AdminOrderPricing } from "./admin-order-pricing";
+import { ProductionPlan, ProductionSummary } from "./production-plan";
 
 function passedStepKeys(status, history = []) {
   const currentIdx = stepIndex(status);
@@ -122,6 +123,8 @@ function StepReadOnlyDetail({ stepKey, entry, onBackToActive }) {
       </div>
     )}
 
+    {stepKey === "PESANAN_DIKONFIRMASI" && <ProductionSummary entry={entry} />}
+
     {stepKey === "PROSES_PRODUKSI" && qcNotes.length > 0 && (
       <div className="readonly-block">
         <h3>Catatan produksi &amp; QC</h3>
@@ -165,7 +168,7 @@ export function AdminOrderWorkspace({ entry }) {
   const stepGuides = {
     PERMINTAAN_MASUK: "Periksa identitas pelanggan, daftar produk, spesifikasi, dan catatan pesanan sebelum melanjutkan ke tahap penentuan harga & pembayaran DP.",
     MENUNGGU_PEMBAYARAN_DP: "Masukkan harga satuan dan biaya tambahan (jika ada), simpan penawaran, unduh Invoice DP 20%, lalu verifikasi pembayaran DP dari WhatsApp.",
-    PESANAN_DIKONFIRMASI: "Pembayaran DP 20% sudah diverifikasi dan pesanan disetujui. Siapkan pengerjaan, lalu klik Mulai Produksi.",
+    PESANAN_DIKONFIRMASI: "DP 20% sudah diverifikasi. Periksa spesifikasi dan atur jadwal jika diperlukan. Klik Mulai Produksi saat pengerjaan dimulai.",
     PROSES_PRODUKSI: "Kerjakan pesanan sesuai spesifikasi. Catat jika hasil QC belum lolos agar diperbaiki, atau konfirmasi jika QC lulus.",
     MENUNGGU_PELUNASAN: "Produksi dan QC selesai. Unduh Invoice Pelunasan, periksa bukti pelunasan sisa tagihan via WhatsApp, lalu konfirmasi pelunasan.",
     SIAP_DIKIRIM_SELESAI: "Pelunasan telah lunas. Barang siap dikirim atau diambil oleh pelanggan.",
@@ -275,7 +278,7 @@ export function AdminOrderWorkspace({ entry }) {
               </div>
               <div className="focused-step-actions">
                 <h3>Konfirmasi tahap</h3>
-                <AdminOrderControls inquiryId={entry.id} currentStatus={entry.status} pricingSaved={pricingSaved} />
+                <AdminOrderControls inquiryId={entry.id} pricingRevision={entry.pricing_revision} currentStatus={entry.status} pricingSaved={pricingSaved} />
               </div>
             </div>
           )}
@@ -293,7 +296,7 @@ export function AdminOrderWorkspace({ entry }) {
                         </button>
                       )}
                     </div>
-                    <AdminOrderPricing entry={entry} />
+                    <AdminOrderPricing key={entry.pricing_revision} entry={entry} onSaved={() => setEditingPrice(false)} />
                   </>
                 ) : (
                   <>
@@ -316,43 +319,17 @@ export function AdminOrderWorkspace({ entry }) {
               </div>
               <div className="focused-step-actions">
                 <h3>Verifikasi DP &amp; lanjutkan</h3>
-                <AdminOrderControls inquiryId={entry.id} currentStatus={entry.status} pricingSaved={pricingSaved && !editingPrice} />
+                <AdminOrderControls inquiryId={entry.id} pricingRevision={entry.pricing_revision} currentStatus={entry.status} pricingSaved={pricingSaved && !editingPrice} />
               </div>
             </div>
           )}
 
-          {entry.status === "PESANAN_DIKONFIRMASI" && (
-            <div className="focused-step-grid">
-              <div>
-                <h3>Pesanan siap masuk produksi</h3>
-                <p className="notice">Pembayaran DP 20% telah dikonfirmasi dan pesanan disetujui untuk diproses.</p>
-                <ul className="readonly-notes-list">
-                  {entry.items.map((item) => (
-                    <li key={item.id}>
-                      <strong>{item.product_name_snapshot}</strong> — {item.quantity} {item.unit_snapshot}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div className="focused-step-actions">
-                <h3>Mulai pengerjaan</h3>
-                <AdminOrderControls inquiryId={entry.id} currentStatus={entry.status} pricingSaved={pricingSaved} />
-              </div>
-            </div>
-          )}
+          {entry.status === "PESANAN_DIKONFIRMASI" && <ProductionPlan key={entry.id} entry={entry} />}
 
           {entry.status === "PROSES_PRODUKSI" && (
             <div className="focused-step-grid">
               <div>
-                <h3>Detail produksi &amp; catatan QC</h3>
-                <ul className="readonly-notes-list">
-                  {entry.items.map((item) => (
-                    <li key={item.id}>
-                      <strong>{item.product_name_snapshot}</strong> — {item.quantity} {item.unit_snapshot}
-                      {item.spec_snapshot && <span className="form-note"> ({item.spec_snapshot})</span>}
-                    </li>
-                  ))}
-                </ul>
+                <ProductionSummary entry={entry} />
                 {qcNotes.length > 0 && (
                   <div className="readonly-block">
                     <h4>Catatan QC sebelumnya</h4>
@@ -364,7 +341,7 @@ export function AdminOrderWorkspace({ entry }) {
               </div>
               <div className="focused-step-actions">
                 <h3>Tindakan produksi &amp; QC</h3>
-                <AdminOrderControls inquiryId={entry.id} currentStatus={entry.status} pricingSaved={pricingSaved} />
+                <AdminOrderControls inquiryId={entry.id} pricingRevision={entry.pricing_revision} currentStatus={entry.status} pricingSaved={pricingSaved} />
               </div>
             </div>
           )}
@@ -388,7 +365,7 @@ export function AdminOrderWorkspace({ entry }) {
               </div>
               <div className="focused-step-actions">
                 <h3>Verifikasi pelunasan</h3>
-                <AdminOrderControls inquiryId={entry.id} currentStatus={entry.status} pricingSaved={pricingSaved} />
+                <AdminOrderControls inquiryId={entry.id} pricingRevision={entry.pricing_revision} currentStatus={entry.status} pricingSaved={pricingSaved} />
               </div>
             </div>
           )}
@@ -406,7 +383,7 @@ export function AdminOrderWorkspace({ entry }) {
               </div>
               <div className="focused-step-actions">
                 <h3>Status akhir</h3>
-                <AdminOrderControls inquiryId={entry.id} currentStatus={entry.status} pricingSaved={pricingSaved} />
+                <AdminOrderControls inquiryId={entry.id} pricingRevision={entry.pricing_revision} currentStatus={entry.status} pricingSaved={pricingSaved} />
               </div>
             </div>
           )}

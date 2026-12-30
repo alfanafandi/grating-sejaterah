@@ -1,4 +1,8 @@
-import { business } from "@/lib/business";
+import "@fontsource-variable/inter";
+import "@fontsource/barlow-condensed/latin-700.css";
+import "./public.css";
+import "./commerce.css";
+import { publicBrand, publicBusiness } from "@/lib/business";
 import Link from "next/link";
 import { consultation, products, profile } from "@/lib/catalog";
 import { CartProvider } from "@/components/cart";
@@ -6,14 +10,20 @@ import { Brand, SiteNav } from "@/components/site-nav";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = {
+  title: { default: publicBrand, template: `%s | ${publicBrand}` },
+  openGraph: { type: "website", locale: "id_ID", siteName: publicBrand, images: ["/images/hero.webp"] },
+};
+
 export default async function PublicLayout({ children }) {
   const [company, catalogItems] = await Promise.all([profile(), products()]);
-  const { name, address, hours, displayPhone } = business(company);
+  const { name, address, hours, displayPhone } = publicBusiness(company);
   const wa = consultation("", company?.whatsapp_number);
   const cartProducts = catalogItems.map(({ id, name, unit, base_price, price_type, image_url, stock_status }) =>
     ({ id, name, unit, base_price, price_type, image_url, stock_status }));
   return <CartProvider>
     <div className="public-shell">
+      <a className="skip-public" href="#main">Langsung ke konten</a>
       <SiteNav name={name} hours={hours} products={cartProducts} />
       <main id="main" className="public-main">{children}</main>
       <footer className="footer">
@@ -28,7 +38,7 @@ export default async function PublicLayout({ children }) {
             <div><h2>Bengkel</h2><Link href="/profil">Profil usaha</Link><Link href="/portofolio">Portofolio</Link><Link href="/kontak">Kontak</Link></div>
           </nav>
         </div>
-        <div className="frame footer-bottom"><span>© {new Date().getFullYear()} {name}</span><Link href="/admin">Masuk admin</Link></div>
+        <div className="frame footer-bottom"><span>© {new Date().getFullYear()} {name}</span></div>
       </footer>
     </div>
   </CartProvider>;
