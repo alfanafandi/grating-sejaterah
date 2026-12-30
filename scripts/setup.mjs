@@ -79,6 +79,9 @@ try {
     ["pricing_saved_at", "DATETIME NULL"],
     ["invoice_number", "VARCHAR(32) NULL UNIQUE"],
     ["invoice_issued_at", "DATETIME NULL"],
+    ["production_start_date", "DATE NULL"],
+    ["production_due_date", "DATE NULL"],
+    ["production_notes", "VARCHAR(1000) NULL"],
   ];
   for (const [colName, colDef] of inquiryExtraCols) {
     const [[col]] = await connection.execute(

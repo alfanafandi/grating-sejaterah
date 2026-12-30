@@ -15,6 +15,7 @@ export async function PATCH(request, { params }) {
     const updated = await transitionInquiryStatus({
       id: Number(id),
       toStatus: input.status,
+      pricingRevision: input.pricingRevision ?? input.pricing_revision,
       actorId: admin.id,
       actorName: admin.name || "Admin Bengkel",
       note: typeof input.note === "string" ? input.note : "",

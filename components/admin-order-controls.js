@@ -11,7 +11,7 @@ import {
   statusInfo,
 } from "@/lib/order-status";
 
-export function AdminOrderControls({ inquiryId, currentStatus, pricingSaved }) {
+export function AdminOrderControls({ inquiryId, currentStatus, pricingSaved, pricingRevision, planPending = false }) {
   const [pending, startTransition] = useTransition();
   const [dialog, setDialog] = useState(null);
   const [note, setNote] = useState("");
@@ -39,6 +39,7 @@ export function AdminOrderControls({ inquiryId, currentStatus, pricingSaved }) {
     setDialog({
       mode: "status",
       target: targetStatus,
+      pricingRevision,
       title: "Konfirmasi Perubahan Status",
       transitionText: `${currentInfo.label} → ${target.label}`,
       description: target.description,
@@ -85,7 +86,7 @@ export function AdminOrderControls({ inquiryId, currentStatus, pricingSaved }) {
     }
     startTransition(async () => {
       const result = dialog.mode === "status"
-        ? await advanceInquiryStatus(inquiryId, dialog.target, trimmed)
+        ? await advanceInquiryStatus(inquiryId, dialog.target, trimmed, dialog.pricingRevision)
         : await recordQcFailureAction(inquiryId, trimmed);
       if (result?.error) {
         setFeedback({ error: result.error });
@@ -116,7 +117,7 @@ export function AdminOrderControls({ inquiryId, currentStatus, pricingSaved }) {
             <button
               type="button"
               className="button primary full"
-              disabled={needPricingFirst || pending}
+              disabled={needPricingFirst || pending || planPending}
               onClick={() => openStatusDialog(nextStep.key)}
             >
               <span>{currentInfo.nextActionLabel}</span>

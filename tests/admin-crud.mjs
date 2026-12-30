@@ -7,6 +7,7 @@ import path from "node:path";
 import { db, one, rows, connectionOptions, databaseName } from "../lib/db.mjs";
 import { product, products, profile, project, projects } from "../lib/catalog.js";
 import { readPhoto } from "../lib/uploads.js";
+import { contentVersion } from "../lib/content-version.js";
 
 const data = process.argv[2];
 assert.ok(data, "Jalankan melalui tests/verify-local.mjs");
@@ -55,7 +56,15 @@ async function redirected(action, location) {
 
 const save = (section, id, fields) =>
   redirected(saveContent(section, id, {}, form(fields)), "/admin/" + section);
-const remove = (section, id) => redirected(removeContent(section, id, {}), "/admin/" + section);
+const version = (section, entry) => ({ content_version: contentVersion(section, entry) });
+const remove = (section, entry) =>
+  redirected(removeContent(section, entry.id, {}, form(version(section, entry))), "/admin/" + section);
+
+async function rejectStale(section, entry, fields) {
+  const stale = form({ ...fields, ...version(section, entry) });
+  assert.match((await saveContent(section, entry.id, {}, stale)).error, /Data sudah berubah/);
+  assert.match((await removeContent(section, entry.id, {}, stale)).error, /Data sudah berubah/);
+}
 const photo = url => readPhoto(path.basename(url));
 
 try {
@@ -89,15 +98,19 @@ try {
     assert.equal(item.surface, goods ? "PLAIN" : null);
     assert.equal(item.base_price, goods ? "12500.50" : null);
     assert.ok(await photo(item.image_url));
-    await save("produk", item.id, { ...fields, stock_status: "PRE_ORDER", image });
+    await save("produk", item.id, { ...fields, ...version("produk", item), stock_status: "PRE_ORDER" });
     const edited = await product(item.id);
+    await rejectStale("produk", item, fields);
     assert.equal(edited.stock_status, "PRE_ORDER");
-    assert.notEqual(edited.image_url, item.image_url);
+    assert.equal((await product(item.id)).stock_status, "PRE_ORDER");
+    await save("produk", item.id, { ...fields, ...version("produk", edited), image });
+    const updated = await product(item.id);
+    assert.notEqual(updated.image_url, item.image_url);
     assert.equal(await photo(item.image_url), null);
-    await remove("produk", item.id);
+    await remove("produk", updated);
     assert.equal(await product(item.id), undefined);
     assert.equal((await product(item.id, true)).is_active, 0);
-    assert.ok(await photo(edited.image_url));
+    assert.ok(await photo(updated.image_url));
     // Release explicit IDs 9 and 10 for verify-local's browser fixtures.
     await rows("DELETE FROM products WHERE id = ? AND is_active = FALSE", [item.id]);
   }
@@ -107,17 +120,18 @@ try {
   const entry = (await projects(true)).find(row => row.project_title === draft.project_title);
   assert.ok(entry && await photo(entry.image_url));
   assert.equal(await project(entry.id), undefined);
-  await save("portofolio", entry.id, { ...draft, is_published: "on", location: "Sidoarjo" });
+  await save("portofolio", entry.id, { ...draft, ...version("portofolio", entry), is_published: "on", location: "Sidoarjo" });
+  await rejectStale("portofolio", entry, draft);
   const published = await project(entry.id);
   assert.equal(published.location, "Sidoarjo");
   assert.equal(published.completion_date, draft.completion_date);
   assert.equal(published.image_url, entry.image_url);
-  await save("portofolio", entry.id, { ...draft, image });
+  await save("portofolio", entry.id, { ...draft, ...version("portofolio", published), image });
   assert.equal(await project(entry.id), undefined);
   const replaced = await project(entry.id, true);
   assert.equal(await photo(entry.image_url), null);
   assert.ok(await photo(replaced.image_url));
-  await remove("portofolio", entry.id);
+  await remove("portofolio", replaced);
   assert.equal(await project(entry.id, true), undefined);
   assert.equal(await photo(replaced.image_url), null);
   await redirected(signOut(), "/admin/login");

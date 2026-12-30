@@ -80,7 +80,7 @@ export function CartPage({ products }) {
           </div>
           <label className="cart-note-field">
             <span className="sr-only">Catatan item</span>
-            <input type="text" placeholder="Catatan opsional — ukuran custom, finishing, atau kebutuhan pengerjaan" maxLength={250} value={notes} onChange={(event) => update(productId, { notes: event.target.value })} />
+            <input type="text" placeholder="Catatan ukuran atau finishing (opsional)" maxLength={250} value={notes} onChange={(event) => update(productId, { notes: event.target.value })} />
           </label>
         </article>;
       })}

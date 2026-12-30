@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { Photo } from "./catalog";
 import { date, projectPhotoAlt, truncateText } from "@/lib/format";
@@ -74,12 +74,14 @@ export function PortfolioGrid({ entries }) {
           <Photo
             source={entry.image_url}
             alt={projectPhotoAlt(entry)}
+            priority={entries.length === 1}
             sizes="(max-width: 500px) calc(100vw - 32px), (max-width: 780px) calc(50vw - 27px), (max-width: 1050px) calc(50vw - 41px), min(649px, calc(50vw - 67px))"
           />
         </div>
         <div className="product-info">
           <h3><Link className="product-link" href={"/portofolio/" + entry.id}>{entry.project_title}</Link></h3>
           {summary && <p>{summary}</p>}
+          <span aria-hidden="true" className="project-open">Lihat proyek <ArrowRight size={17} /></span>
         </div>
       </article>;
     })}

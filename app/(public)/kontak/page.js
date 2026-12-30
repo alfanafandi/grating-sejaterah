@@ -1,20 +1,20 @@
-import { business } from "@/lib/business";
+import { publicBrand, publicBusiness } from "@/lib/business";
 import { Clock, Mail, MapPin, MessageCircle } from "lucide-react";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { consultation, profile } from "@/lib/catalog";
 
 export const metadata = {
   title: "Kontak & Konsultasi Steel Grating Galvanis",
-  description: "Hubungi bengkel GRATING SEJAHTERA di Buduran, Sidoarjo lewat WhatsApp, email, atau Google Maps untuk konsultasi ukuran dan penawaran steel grating galvanis.",
+  description: `Hubungi bengkel ${publicBrand} di Buduran, Sidoarjo lewat WhatsApp, email, atau Google Maps untuk konsultasi ukuran dan penawaran steel grating galvanis.`,
 };
 
 export default async function Contact() {
   const company = await profile();
-  const { address, name, hours, displayPhone, maps } = business(company);
+  const { address, name, hours, displayPhone, maps } = publicBusiness(company);
   const wa = consultation("", company?.whatsapp_number);
   return <section className="frame catalog-page">
     <Breadcrumbs current="Kontak bengkel" />
-    <div className="page-heading"><h1>Kontak {name}</h1><p>Diskusikan spesifikasi steel grating galvanis, kebutuhan ukuran custom, dan layanan fabrikasi dengan tim kami.</p></div>
+    <div className="page-heading"><h1>Hubungi bengkel</h1><p>Untuk penawaran dari {name}, siapkan ukuran panel, jumlah, dan lokasi pengiriman.</p></div>
     <div className="contact-grid">
       <article className="panel"><MapPin /><h2>Lokasi workshop</h2><p>{address}</p>
         {maps && <a className="text-link" href={maps} target="_blank" rel="noreferrer">Buka di Google Maps</a>}</article>

@@ -7,7 +7,7 @@ import { cents, amountHint } from "@/lib/amount";
 import { money } from "@/lib/format";
 import { calculateOrderTotals, TERMINAL_STATUSES } from "@/lib/order-status";
 
-export function AdminOrderPricing({ entry }) {
+export function AdminOrderPricing({ entry, onSaved }) {
   const [pending, startTransition] = useTransition();
   const [items, setItems] = useState(() =>
     entry.items.map((item) => ({
@@ -40,6 +40,7 @@ export function AdminOrderPricing({ entry }) {
     }
     startTransition(async () => {
       const result = await saveOrderPricingAction(entry.id, {
+        pricingRevision: entry.pricing_revision,
         items: items.map((item) => ({
           id: item.id,
           quantity: Number(item.quantity),
@@ -54,6 +55,7 @@ export function AdminOrderPricing({ entry }) {
       }
       setNote("");
       setFeedback({ message: result.message });
+      onSaved?.();
     });
   }
 

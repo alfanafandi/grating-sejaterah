@@ -27,6 +27,8 @@
   color: var(--muted);
 }
 
+.report { --monthly-report: yes; }
+
 .report table {
   font-variant-numeric: tabular-nums;
 }

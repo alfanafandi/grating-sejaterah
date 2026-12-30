@@ -45,17 +45,17 @@ try {
   assert.equal(baseline.status, 0, "Fetch the baseline commit 0f21850 for the migration test");
   await connection.query("CREATE DATABASE audit_gs CHARACTER SET utf8mb4");
   await connection.query("USE audit_gs");
-  for (const sql of [baseline.stdout, fs.readFileSync("sql/upgrade-alfan-dev.sql", "utf8")]) {
+  for (const sql of [baseline.stdout, fs.readFileSync("sql/upgrade-alfan-dev.sql", "utf8"), fs.readFileSync("sql/migrations/production-plan.sql", "utf8")]) {
     for (const statement of sql.split(";")) if (statement.trim()) await connection.query(statement);
   }
   const [changes] = await connection.query(`SELECT COLUMN_NAME FROM information_schema.columns
     WHERE table_schema=DATABASE() AND ((table_name='company_profiles' AND column_name='opening_hours')
-      OR (table_name='inquiries' AND column_name='pricing_revision')
+      OR (table_name='inquiries' AND column_name IN ('pricing_revision','production_start_date','production_due_date','production_notes'))
       OR (table_name='inquiry_items' AND column_name IN ('requested_quantity','requested_price'))
       OR (table_name='inquiry_items' AND column_name='spec_snapshot' AND character_maximum_length=600)
       OR (table_name IN ('inquiry_invoices','inquiry_refunds') AND column_name='inquiry_id'))`);
-  assert.equal(changes.length, 7);
-  console.log("PASS migrasi dari 0f21850, 7/7 perubahan skema sebelum setup");
+  assert.equal(changes.length, 10);
+  console.log("PASS migrasi dari 0f21850, 10/10 perubahan skema sebelum setup");
   for (let i = 0; i < 2; i++) {
     const result = spawnSync(process.execPath, ["scripts/setup.mjs"], { windowsHide: true, encoding: "utf8", timeout: 30000 });
     assert.equal(result.status, 0, result.stderr.slice(0, 400));
@@ -139,7 +139,8 @@ try {
     for (const length of [1, 12, 30]) {
       const { id } = await createInquiry({ ...raw, items: Array.from({length}, (_, i) => ({ productId: i + 1, quantity: 1 })) }, randomUUID());
       await step(id, "MENUNGGU_PEMBAYARAN_DP");
-      await saveInquiryPricing({ id, items: await lines(id) });
+      await saveInquiryPricing({ id, pricingRevision: 0, items: await lines(id) });
+      if (length === 1) await step(id, "PESANAN_DIKONFIRMASI");
       console.log("Fixture", length, "baris, RFQ", id);
     }
     console.log("Browser preview", url);

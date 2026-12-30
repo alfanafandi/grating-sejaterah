@@ -12,7 +12,7 @@ export async function generateMetadata({ params }) {
   const entry = /^\d+$/.test(id) ? await project(id) : null;
   if (!entry) return { title: "Proyek tidak ditemukan" };
   return {
-    title: entry.location ? `${entry.project_title} — ${entry.location}` : entry.project_title,
+    title: entry.location ? `${entry.project_title}, ${entry.location}` : entry.project_title,
     description: truncateText(`Dokumentasi proyek steel grating galvanis: ${entry.project_title}. ${entry.description}`),
   };
 }

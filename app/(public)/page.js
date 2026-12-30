@@ -1,13 +1,14 @@
-import { business } from "@/lib/business";
+import { publicBrand, publicBusiness } from "@/lib/business";
 import Link from "next/link";
-import { ExternalLink, Factory, Layers, MapPin, Scissors, ShieldCheck, Wrench } from "lucide-react";
+import { ArrowRight, ExternalLink, Factory, Layers, Scissors, ShieldCheck, Wrench } from "lucide-react";
+import { WorkshopGallery } from "@/components/workshop-gallery";
 import { Photo } from "@/components/catalog";
 import { PortfolioCarousel } from "@/components/portfolio-showcase";
 import { consultation, products, profile, projects } from "@/lib/catalog";
 import { price, stockLabels, isIllustratedProductPhoto, productPhotoAlt } from "@/lib/format";
 
 export const metadata = {
-  title: { absolute: "Steel Grating Galvanis & Fabrikasi Besi | GRATING SEJAHTERA" },
+  title: { absolute: `Steel Grating Galvanis & Fabrikasi Besi | ${publicBrand}` },
   description: "Pusat steel grating galvanis di Buduran, Sidoarjo untuk penutup saluran drainase, lantai platform, dan anak tangga. Tersedia ukuran standar maupun fabrikasi custom.",
 };
 
@@ -22,7 +23,7 @@ const services = [
 export default async function Home() {
   const [entries, company, gallery] = await Promise.all([products(), profile(), projects()]);
   const demo = process.env.DEMO_MODE === "1";
-  const { address, name, hours, displayPhone, maps, embed } = business(company);
+  const { address, name, hours, displayPhone, maps, embed } = publicBusiness(company);
   const wa = consultation("", company?.whatsapp_number);
   const featured = entries.find(item => item.type === "PRODUK" && item.stock_status === "TERSEDIA")
     || entries.find(item => item.type === "PRODUK");
@@ -37,18 +38,17 @@ export default async function Home() {
 
   return <>
     <section className="home-hero">
-      <div className="frame home-hero-grid">
+      <div className="home-hero-grid">
         <div className="home-hero-copy">
-          <p className="home-hero-brand">{name}</p>
-          <h1>Steel Grating Galvanis</h1>
-          <p className="home-hero-tagline">&ldquo;Precision in Every Grid, Strength in Every Structure.&rdquo;</p>
-          <p>Panel steel grating galvanis untuk drainase, platform, dan tangga. Tersedia ukuran standar maupun ukuran custom sesuai kebutuhan proyek Anda.</p>
-          <Link href="/katalog" className="button primary">Lihat katalog</Link>
+          <p className="hero-kicker">Fabrikasi baja di Sidoarjo</p>
+          <h1>Steel Grating<br />Galvanis</h1>
+          <p>Panel untuk saluran air, lantai platform, dan anak tangga. Pilih ukuran standar atau pesan sesuai gambar kerja.</p>
+          <div className="hero-links">
+            <Link href="/katalog" className="button primary">Lihat katalog <ArrowRight size={18} aria-hidden="true" /></Link>
+            <Link href="/portofolio">Lihat proyek</Link>
+          </div>
         </div>
-        <figure className="home-hero-photo">
-          <Photo source="/images/hero.webp" alt={"Panel steel grating galvanis di bengkel " + name} sizes="(max-width: 780px) calc(100vw - 32px), (max-width: 1050px) calc(57.5vw - 34.5px), min(759px, calc(57.5vw - 64.4px))" priority />
-          <figcaption>Panel steel grating galvanis</figcaption>
-        </figure>
+        <WorkshopGallery />
       </div>
     </section>
 
@@ -64,13 +64,13 @@ export default async function Home() {
           <dl className="featured-specs">
             {featured.dimensions && <div><dt>Ukuran</dt><dd>{featured.dimensions}</dd></div>}
             {featured.bearing_bar && <div><dt>Bearing bar</dt><dd>{featured.bearing_bar}</dd></div>}
-            <div><dt>Status</dt><dd><span className={"stock " + featured.stock_status.toLowerCase()}>{stockLabels[featured.stock_status]}</span></dd></div>
+            <div><dt>Status</dt><dd>{stockLabels[featured.stock_status]}</dd></div>
             <div><dt>Harga</dt><dd>{price(featured)}</dd></div>
           </dl>
           <div className="home-featured-actions">
             {waProduct ? <a href={waProduct} target="_blank" rel="noreferrer" className="button primary">Tanya Harga via WhatsApp</a> :
               <Link href="/kontak" className="button primary">Hubungi kami</Link>}
-            <Link href="/katalog" className="button secondary">Lihat katalog</Link>
+            <Link href={"/katalog/" + featured.id} className="button secondary">Detail produk</Link>
           </div>
         </div>
       </div>
@@ -79,8 +79,7 @@ export default async function Home() {
     <section className="frame home-services" id="layanan">
       <div className="section-title home-section-title">
         <div>
-          <p className="eyebrow">Layanan bengkel</p>
-          <h2>Layanan fabrikasi &amp; manufaktur</h2>
+          <h2>Layanan fabrikasi</h2>
         </div>
       </div>
       <div className="service-grid">
@@ -95,7 +94,7 @@ export default async function Home() {
     <section className="frame home-catalog" id="aplikasi">
       <div className="section-title home-section-title">
         <div>
-          <h2>Aplikasi steel grating galvanis</h2>
+          <h2>Pilihan steel grating</h2>
           {demo && <p className="demo-note">Contoh produk untuk demo.</p>}
         </div>
         <Link href="/katalog" className="text-link rule-link">Lihat semua produk</Link>
@@ -121,12 +120,11 @@ export default async function Home() {
       <div>
         <h2>{name}</h2>
         {company?.description && <p>{company.description}</p>}
-        <p className="home-contact-meta"><strong>Alamat:</strong> {address}<br /><strong>Jam operasional:</strong> {hours}<br /><strong>WhatsApp:</strong> {displayPhone}</p>
         <Link href="/profil" className="text-link rule-link">Tentang bengkel</Link>
       </div>
       <div>
-        <h3>Butuh ukuran khusus atau penawaran harga?</h3>
-        <p>Diskusikan dimensi, ketebalan, finishing galvanis, dan pengiriman langsung dengan tim kami melalui WhatsApp.</p>
+        <h3>Butuh ukuran khusus?</h3>
+        <p>Kirim ukuran, jumlah panel, dan gambar kerja ke {displayPhone} untuk meminta penawaran.</p>
         {wa ? <a href={wa} target="_blank" rel="noreferrer" className="button primary">Konsultasi via WhatsApp</a> :
           <Link href="/kontak" className="button primary">Lihat kontak bengkel</Link>}
       </div>
@@ -135,16 +133,16 @@ export default async function Home() {
     <section className="home-map" id="lokasi-workshop" aria-labelledby="lokasi-workshop-heading">
       <div className="frame home-map-grid">
         <div className="home-map-copy">
-          <p className="eyebrow"><MapPin size={15} aria-hidden="true" style={{ display: "inline", verticalAlign: "-2px", marginRight: 5 }} />Workshop {name}</p>
-          <h2 id="lokasi-workshop-heading">Kunjungi Workshop Kami</h2>
-          <p>Ingin melihat lokasi workshop atau berkunjung langsung? Temukan lokasi workshop {name} melalui peta berikut.</p>
+          <h2 id="lokasi-workshop-heading">Kunjungi bengkel</h2>
+          <p>{address}</p>
+          <p>Jam operasional {hours}</p>
           <a
             href={maps}
             target="_blank"
             rel="noreferrer"
             className="button primary"
           >
-            <ExternalLink size={17} aria-hidden="true" /> Lihat Petunjuk Arah
+            <ExternalLink size={17} aria-hidden="true" /> Petunjuk arah
           </a>
         </div>
         <div className="home-map-frame">
