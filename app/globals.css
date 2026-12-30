@@ -590,7 +590,27 @@ textarea { resize: vertical; }
 
 .admin-heading-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .pricing-items-editor { container: pricing / inline-size; display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; }
-.pricing-item-row { display: grid; grid-template-columns: 152px minmax(0,1fr) minmax(0,.85fr); align-items: end; gap: 14px; padding: 14px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); }
+.pricing-item-card { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); }
+.pricing-item-row { display: grid; grid-template-columns: 152px minmax(0,1fr) minmax(0,.85fr); align-items: end; gap: 14px; }
+.pricing-size-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 10px 0; border-top: 1px dashed var(--line); border-bottom: 1px dashed var(--line); align-items: end; }
+.pricing-size-row.pricing-size-row-custom { grid-template-columns: minmax(185px, 1.35fr) minmax(135px, 1fr) minmax(90px, .8fr) minmax(90px, .8fr); }
+.pricing-size-row > * { min-width: 0; }
+.pricing-area-note { margin: 0; padding: 8px 10px; background: var(--paper-2, #f6f6f7); border-radius: 4px; }
+.report-charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 22px; }
+.chart-card { display: grid; gap: 16px; }
+.chart-head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; }
+.chart-head h2 { font-size: 1.2rem; margin: 0 0 4px; }
+.chart-head p { margin: 0; font-size: .875rem; }
+.chart-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px 14px; font-size: .8125rem; font-weight: 600; color: var(--ink); }
+.chart-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.chart-swatch { width: 10px; height: 10px; border-radius: 2px; flex: none; }
+.chart-scroll { overflow-x: auto; padding-bottom: 4px; }
+.chart-bars { display: grid; grid-template-columns: repeat(var(--cols, 12), minmax(26px, 1fr)); gap: 10px; align-items: end; min-width: 320px; height: 190px; padding-top: 12px; border-bottom: 1px solid var(--line); }
+.chart-group { display: grid; grid-template-rows: 1fr auto; gap: 6px; height: 100%; align-items: end; }
+.chart-group-bars { display: flex; align-items: flex-end; justify-content: center; gap: 3px; height: 100%; }
+.chart-bar { width: 100%; max-width: 14px; border-radius: 2px 2px 0 0; transition: opacity .15s ease; }
+.chart-bar:hover { opacity: .82; }
+.chart-xlabel { text-align: center; font-size: .75rem; font-weight: 600; color: var(--muted); padding-bottom: 4px; }
 .pricing-item-info { grid-column: 1 / -1; display: grid; gap: 5px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 .pricing-item-row > * { min-width: 0; }
 .pricing-item-row .qty-stepper { width: fit-content; }
@@ -601,6 +621,7 @@ textarea { resize: vertical; }
 .pricing-item-row .pricing-item-subtotal strong { display: grid; align-items: center; min-height: 44px; }
 @container pricing (max-width: 559px) {
   .pricing-item-row { grid-template-columns: 152px minmax(0,1fr); }
+  .pricing-size-row.pricing-size-row-custom { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pricing-item-row .pricing-item-subtotal { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
   .pricing-item-row .pricing-item-subtotal strong { display: block; min-height: 0; }
 }
@@ -786,7 +807,7 @@ textarea { resize: vertical; }
   .catalog-toolbar .search-field { grid-column: 1 / -1; }
   .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .quote-summary { position: static; }
-  .detail-grid, .quote-grid, .admin-detail-grid, .about-grid, .order-info-grid, .focused-step-grid, .order-compact-bar, .home-map-grid { grid-template-columns: 1fr; }
+  .detail-grid, .quote-grid, .admin-detail-grid, .about-grid, .order-info-grid, .focused-step-grid, .order-compact-bar, .home-map-grid, .report-charts-grid { grid-template-columns: 1fr; }
   .why-grating-card { flex: 0 1 calc((100% - 20px) / 2); }
   .product-sheet { grid-template-columns: minmax(0, 1fr); }
   .sheet-media { display: contents; }

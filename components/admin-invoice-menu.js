@@ -3,8 +3,9 @@
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Download, Eye, Image as ImageIcon } from "lucide-react";
+import { Download, Eye, Image as ImageIcon, MessageCircle } from "lucide-react";
 import { ensureInvoiceNumberAction } from "@/lib/admin-actions";
+import { money, normalizeWhatsappNumber } from "@/lib/format";
 import { downloadInvoicePdf, downloadInvoicePng } from "@/lib/invoice-export";
 import { InvoiceDocument } from "./invoice-document";
 
@@ -15,8 +16,15 @@ export function AdminInvoiceMenu({ entry, type, toolbar = false }) {
   const [error, setError] = useState("");
   const [pendingFormat, setPendingFormat] = useState(null);
 
-  const label = type === "pelunasan" ? "INVOICE PELUNASAN" : "INVOICE DP";
+  const label = type === "final" ? "INVOICE PELUNASAN (FINAL)" : type === "pelunasan" ? "INVOICE PELUNASAN" : "INVOICE DP";
   const hiddenId = `hidden-invoice-${entry.id}-${type}`;
+  const phone = normalizeWhatsappNumber(String(entry.customer_phone || ""));
+  const waTarget = phone ? (phone.startsWith("0") ? "62" + phone.slice(1) : phone.replace(/^\+/, "")) : "";
+  const waHref = waTarget
+    ? `https://wa.me/${waTarget}?text=${encodeURIComponent(
+        `Halo ${entry.customer_name}, berikut informasi ${label} untuk pesanan #${entry.id} (Total: ${money(entry.total_amount)}${type === "dp" ? `, DP 20%: ${money(entry.dp_amount)}` : type === "pelunasan" ? `, Sisa: ${money(entry.remaining_amount)}` : ", Status: LUNAS"}). Terima kasih.`
+      )}`
+    : "";
 
   useEffect(() => {
     if (!pendingFormat || !invoiceMeta?.invoiceNumber) return;
@@ -70,6 +78,9 @@ export function AdminInvoiceMenu({ entry, type, toolbar = false }) {
       {!toolbar && <Link href={`/admin/rfq/${entry.id}/invoice?type=${type}`} className="button secondary">
         <Eye size={16} aria-hidden="true" /> Preview
       </Link>}
+      {!toolbar && waHref && <a href={waHref} target="_blank" rel="noreferrer" className="button secondary">
+        <MessageCircle size={16} aria-hidden="true" /> Bagikan WA
+      </a>}
     </div>
     {error && <p className="form-error" role="alert">{error}</p>}
 

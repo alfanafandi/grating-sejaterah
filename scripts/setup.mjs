@@ -102,6 +102,10 @@ try {
   for (const [table, column, definition] of [
     ["inquiry_items", "requested_quantity", "INT UNSIGNED NULL"],
     ["inquiry_items", "requested_price", "DECIMAL(15,2) NULL"],
+    ["inquiry_items", "size_mode", "ENUM('STANDAR','CUSTOM') NOT NULL DEFAULT 'STANDAR'"],
+    ["inquiry_items", "custom_length", "DECIMAL(10,2) NULL"],
+    ["inquiry_items", "custom_width", "DECIMAL(10,2) NULL"],
+    ["inquiry_items", "pricing_method", "ENUM('SATUAN','PER_M2') NOT NULL DEFAULT 'SATUAN'"],
     ["company_profiles", "opening_hours", "VARCHAR(80) NOT NULL DEFAULT '08.00–16.00'"],
   ]) {
     const [[found]] = await connection.execute(
@@ -109,6 +113,13 @@ try {
       [databaseName, table, column],
     );
     if (!found) await connection.query(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  }
+  const [[invStageCol]] = await connection.execute(
+    "SELECT COLUMN_TYPE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'inquiry_invoices' AND COLUMN_NAME = 'stage'",
+    [databaseName],
+  );
+  if (invStageCol && !invStageCol.COLUMN_TYPE.includes("'final'")) {
+    await connection.query("ALTER TABLE inquiry_invoices MODIFY COLUMN stage ENUM('dp','pelunasan','final') NOT NULL");
   }
   await connection.query(
     "INSERT INTO inquiry_status_history (inquiry_id, from_status, to_status, actor_id, actor_name, note, created_at) " +

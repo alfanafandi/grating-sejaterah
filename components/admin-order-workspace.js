@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { AlertTriangle, ArrowLeft, Check, Eye, Lock, Pencil, X } from "lucide-react";
+import { itemLineCents } from "@/lib/amount";
 import { dateTime, money } from "@/lib/format";
 import { ORDER_STEPS, statusInfo, stepIndex } from "@/lib/order-status";
 import { AdminForm } from "./admin-form";
@@ -63,11 +64,23 @@ function SavedQuoteSummary({ entry }) {
     <ul className="order-summary-items">
       {entry.items.map((item) => {
         const unitPrice = Number(item.unit_price_snapshot || 0);
-        const subtotal = unitPrice * Number(item.quantity || 0);
+        const computed = itemLineCents({
+          quantity: item.quantity,
+          unitPrice,
+          sizeMode: item.size_mode,
+          customLength: item.custom_length,
+          customWidth: item.custom_width,
+          pricingMethod: item.pricing_method,
+        });
+        const subtotal = computed !== null ? computed / 100 : unitPrice * Number(item.quantity || 0);
+        const isCustom = item.size_mode === "CUSTOM" && Number(item.custom_length) > 0 && Number(item.custom_width) > 0;
         return <li key={item.id}>
           <div>
             <strong>{item.product_name_snapshot}</strong>
-            <small>{item.quantity} {item.unit_snapshot} × {money(unitPrice)}</small>
+            <small>
+              {item.quantity} {item.unit_snapshot} × {money(unitPrice)}
+              {isCustom ? ` · Custom: ${Number(item.custom_length)} m × ${Number(item.custom_width)} m${item.pricing_method === "PER_M2" ? " (per m²)" : ""}` : ""}
+            </small>
           </div>
           <span className="order-summary-qty">{money(subtotal)}</span>
         </li>;
@@ -380,6 +393,13 @@ export function AdminOrderWorkspace({ entry }) {
                   <div><dt>WhatsApp</dt><dd>{entry.customer_phone}</dd></div>
                   <div><dt>Alamat tujuan</dt><dd className="preserve">{entry.shipping_address}</dd></div>
                 </dl>
+                {entry.payment_status === "LUNAS" && pricingSaved && (
+                  <AdminInvoiceMenu
+                    entry={entry}
+                    type="final"
+                    key={entry.pricing_revision}
+                  />
+                )}
               </div>
               <div className="focused-step-actions">
                 <h3>Status akhir</h3>

@@ -1,3 +1,4 @@
+import { itemLineCents } from "@/lib/amount";
 import { longDate, plainMoney } from "@/lib/format";
 
 function specLines(specSnapshot) {
@@ -26,16 +27,29 @@ export function InvoiceDocument({
   const totalAmount = Number(entry.total_amount || 0);
   const additionalFee = Number(entry.additional_fee || 0);
   const dpAmount = Number(entry.dp_amount || 0);
-  const verifiedPaid = (entry.payments || []).reduce((sum, p) => sum + Number(p.amount || 0), 0);
+  const payments = entry.payments || [];
+  const verifiedPaid = payments.reduce((sum, p) => sum + Number(p.amount || 0), 0);
+  const dpVerified = payments.filter((p) => p.payment_stage === "DP").reduce((sum, p) => sum + Number(p.amount || 0), 0);
+  const pelunasanVerified = payments.filter((p) => p.payment_stage === "PELUNASAN").reduce((sum, p) => sum + Number(p.amount || 0), 0);
   const remainingAmount = type === "dp"
     ? Number(entry.remaining_amount || 0)
     : Math.max(0, totalAmount - verifiedPaid);
 
-  const docTag = type === "dp" ? "TAGIHAN DP" : "TAGIHAN PELUNASAN";
-  const docStatus = type === "dp"
-    ? "TAGIHAN DP — MENUNGGU PEMBAYARAN"
-    : "TAGIHAN PELUNASAN — MENUNGGU PEMBAYARAN";
-  const docTitle = type === "dp" ? "Invoice Tagihan DP (20%)" : "Invoice Tagihan Pelunasan";
+  const docTag = type === "final"
+    ? "INVOICE PELUNASAN (FINAL)"
+    : type === "dp"
+      ? "TAGIHAN DP"
+      : "TAGIHAN PELUNASAN";
+  const docStatus = type === "final"
+    ? "LUNAS — PEMBAYARAN SELESAI"
+    : type === "dp"
+      ? "TAGIHAN DP — MENUNGGU PEMBAYARAN"
+      : "TAGIHAN PELUNASAN — MENUNGGU PEMBAYARAN";
+  const docTitle = type === "final"
+    ? "Invoice Pelunasan (Final)"
+    : type === "dp"
+      ? "Invoice Tagihan DP (20%)"
+      : "Invoice Tagihan Pelunasan";
 
   return <article id={id} className="invoice-sheet" aria-label={docTitle}>
     <header className="invoice-ref-header">
@@ -88,13 +102,23 @@ export function InvoiceDocument({
         <tbody>
           {entry.items.map((item, idx) => {
             const unitPrice = Number(item.unit_price_snapshot || 0);
-            const lineTotal = unitPrice * Number(item.quantity || 0);
+            const computedCents = itemLineCents({
+              quantity: item.quantity,
+              unitPrice,
+              sizeMode: item.size_mode,
+              customLength: item.custom_length,
+              customWidth: item.custom_width,
+              pricingMethod: item.pricing_method,
+            });
+            const lineTotal = computedCents !== null ? computedCents / 100 : unitPrice * Number(item.quantity || 0);
             const lines = specLines(item.spec_snapshot);
+            const isCustomSize = item.size_mode === "CUSTOM" && Number(item.custom_length) > 0 && Number(item.custom_width) > 0;
+            const areaPerUnit = isCustomSize ? Number(item.custom_length) * Number(item.custom_width) : 0;
             return <tr key={item.id}>
               <td className="col-no">{idx + 1}</td>
               <td className="col-spec">
                 <strong className="invoice-item-title">{item.product_name_snapshot}</strong>
-                {lines.length > 0 && (
+                {(lines.length > 0 || isCustomSize) && (
                   <table className="invoice-spec-grid">
                     <tbody>
                       {lines.map((line, lineIdx) => (
@@ -109,13 +133,19 @@ export function InvoiceDocument({
                           )}
                         </tr>
                       ))}
+                      {isCustomSize && (
+                        <tr>
+                          <td className="spec-k">Custom Ukuran</td>
+                          <td className="spec-v">: {Number(item.custom_length)} m × {Number(item.custom_width)} m ({areaPerUnit.toLocaleString("id-ID", { maximumFractionDigits: 2 })} m²/unit{item.pricing_method === "PER_M2" ? `, Total ${(areaPerUnit * Number(item.quantity || 0)).toLocaleString("id-ID", { maximumFractionDigits: 2 })} m²` : ""})</td>
+                        </tr>
+                      )}
                     </tbody>
                   </table>
                 )}
                 {item.item_notes && <span className="invoice-spec-line">Catatan : {item.item_notes}</span>}
               </td>
               <td className="col-vol">{item.quantity}</td>
-              <td className="col-unit">{item.unit_snapshot}</td>
+              <td className="col-unit">{item.pricing_method === "PER_M2" ? `${item.unit_snapshot} (m²)` : item.unit_snapshot}</td>
               <td className="col-money">{plainMoney(unitPrice)}</td>
               <td className="col-money">{plainMoney(lineTotal)}</td>
             </tr>;
@@ -136,14 +166,37 @@ export function InvoiceDocument({
             <td colSpan={5} className="invoice-sum-label">TOTAL HARGA</td>
             <td className="invoice-sum-val">{plainMoney(totalAmount)}</td>
           </tr>
-          <tr className="invoice-sum-row invoice-dp-row">
-            <td colSpan={5} className="invoice-sum-label">{type === "dp" ? "DP 20%" : "DP TERVERIFIKASI"}</td>
-            <td className="invoice-sum-val">{plainMoney(type === "dp" ? dpAmount : verifiedPaid)}</td>
-          </tr>
-          <tr className="invoice-sum-row">
-            <td colSpan={5} className="invoice-sum-label">SISA PEMBAYARAN</td>
-            <td className="invoice-sum-val">{plainMoney(remainingAmount)}</td>
-          </tr>
+          {type === "final" ? (
+            <>
+              <tr className="invoice-sum-row">
+                <td colSpan={5} className="invoice-sum-label">DP TERVERIFIKASI</td>
+                <td className="invoice-sum-val">{plainMoney(dpVerified)}</td>
+              </tr>
+              <tr className="invoice-sum-row">
+                <td colSpan={5} className="invoice-sum-label">PELUNASAN TERVERIFIKASI</td>
+                <td className="invoice-sum-val">{plainMoney(pelunasanVerified)}</td>
+              </tr>
+              <tr className="invoice-sum-row invoice-dp-row">
+                <td colSpan={5} className="invoice-sum-label">TOTAL PEMBAYARAN (LUNAS)</td>
+                <td className="invoice-sum-val">{plainMoney(verifiedPaid)}</td>
+              </tr>
+              <tr className="invoice-sum-row">
+                <td colSpan={5} className="invoice-sum-label">SISA PEMBAYARAN</td>
+                <td className="invoice-sum-val">{plainMoney(remainingAmount)}</td>
+              </tr>
+            </>
+          ) : (
+            <>
+              <tr className="invoice-sum-row invoice-dp-row">
+                <td colSpan={5} className="invoice-sum-label">{type === "dp" ? "DP 20%" : "DP TERVERIFIKASI"}</td>
+                <td className="invoice-sum-val">{plainMoney(type === "dp" ? dpAmount : verifiedPaid)}</td>
+              </tr>
+              <tr className="invoice-sum-row">
+                <td colSpan={5} className="invoice-sum-label">SISA PEMBAYARAN</td>
+                <td className="invoice-sum-val">{plainMoney(remainingAmount)}</td>
+              </tr>
+            </>
+          )}
         </tbody>
       </table>
     </section>

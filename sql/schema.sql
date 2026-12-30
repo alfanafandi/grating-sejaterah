@@ -102,6 +102,10 @@ CREATE TABLE IF NOT EXISTS inquiry_items (
   requested_quantity INT UNSIGNED NULL,
   requested_price DECIMAL(15,2) NULL,
   spec_snapshot VARCHAR(600) NOT NULL DEFAULT '',
+  size_mode ENUM('STANDAR','CUSTOM') NOT NULL DEFAULT 'STANDAR',
+  custom_length DECIMAL(10,2) NULL,
+  custom_width DECIMAL(10,2) NULL,
+  pricing_method ENUM('SATUAN','PER_M2') NOT NULL DEFAULT 'SATUAN',
   unit_price_snapshot DECIMAL(15,2) NULL,
   unit_snapshot VARCHAR(32) NOT NULL,
   item_notes TEXT NOT NULL,
@@ -154,7 +158,7 @@ CREATE TABLE IF NOT EXISTS inquiry_activities (
 
 CREATE TABLE IF NOT EXISTS inquiry_invoices (
   inquiry_id INT UNSIGNED NOT NULL,
-  stage ENUM('dp','pelunasan') NOT NULL,
+  stage ENUM('dp','pelunasan','final') NOT NULL,
   revision INT UNSIGNED NOT NULL,
   number VARCHAR(64) NOT NULL UNIQUE,
   issued_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
